@@ -113,6 +113,14 @@
 - [x] Add a input for redeem code on book page
 - [ ] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
 
+## Functions/APIs for rate Limiting
+1. checkRedeemCode function
+2. checkBookingConflic function
+3. Email things
+4. Forgot password
+5. HoldSeat.
+
+
 ## Run this checklist after deployement
 
 - [ ] Run sql code for triggers and hooks in supabase dashboard
