@@ -46,7 +46,7 @@
 - [ ] Save bookingdetails to localhost to prevent data loss on refresh for /book pages
 - [x] add razorpay sdk open in handleBook function of sidebar
 - [x] Add a controller to check scanned booking if it is okey or not
-- [ ] Make functions for rewards page (generateRedeemCode, getMyRedeemCodes)
+- [x] Make functions for rewards page (generateRedeemCode, getMyRedeemCodes)
 - [x] Make A table for redeem codes on schema
 - [x] Add some values in bookings table for offline bookings
 - [ ] Make controller functions for admin to register walk in bookings

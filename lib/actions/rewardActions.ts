@@ -1,7 +1,9 @@
 import { db } from "@/src/index";
 import { bookings, profiles, redeemCode } from "@/src/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
+import { createClient } from "@/lib/supabase/serverClient";
+import { m } from "motion/react";
 
 //Helping Functions
 export const addPoints = async (userId: string, bookingId: string): Promise<{
@@ -93,5 +95,43 @@ export const redeemPoints = async (userId: string): Promise<{
             success: false,
             message: "Server Error"
         };
+    }
+};
+
+export const getMyRedeemCodes = async (): Promise<{
+    success: boolean;
+    message?: string;
+    codes?: Array<typeof redeemCode.$inferSelect>
+}> => {
+    try {
+        const supabase = await createClient();
+        const claims = await supabase.auth.getClaims();
+        if (!claims.data) {
+            return {
+                success: false,
+                message: "Please Log In first"
+            }
+        };
+
+        const [user] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, claims.data.claims.sub)).limit(1);
+        if (!user) {
+            return {
+                success: false,
+                message: "User Not Found"
+            }
+        };
+        const codes = await db.select().from(redeemCode).where(eq(redeemCode.generatedById, user.id));
+
+        return {
+            success: true,
+            codes: codes
+        }
+    }
+    catch (err) {
+        console.error("[getMyRedeemCodes]: ", err);
+        return {
+            success: true,
+            message: "Something Went Wrong"
+        }
     }
 }
