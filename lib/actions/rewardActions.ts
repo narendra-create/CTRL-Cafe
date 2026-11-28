@@ -1,6 +1,6 @@
 import { db } from "@/src/index";
 import { bookings, profiles, redeemCode } from "@/src/db/schema";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
 import { createClient } from "@/lib/supabase/serverClient";
 import { m } from "motion/react";
@@ -131,6 +131,53 @@ export const getMyRedeemCodes = async (): Promise<{
         console.error("[getMyRedeemCodes]: ", err);
         return {
             success: true,
+            message: "Something Went Wrong"
+        }
+    }
+};
+
+export const checkRedeemCode = async (code: string): Promise<{
+    success: boolean;
+    message?: string;
+}> => {
+    try {
+        const inputCode = code.trim().toUpperCase();
+        if (!inputCode) {
+            return {
+                success: false,
+                message: "Please Enter a valid code"
+            }
+        };
+
+        const now = new Date();
+        const [codeFound] = await db.select().from(redeemCode).where(and(
+            eq(redeemCode.code, inputCode),
+            eq(redeemCode.codeStatus, "active"),
+            gt(redeemCode.validTill, now)
+        ));
+
+        if (!codeFound) {
+            return {
+                success: false,
+                message: "Code Not Found"
+            }
+        };
+
+        if (codeFound.balance < 65) {
+            return {
+                success: false,
+                message: `Minimum 65 pts Required to redeem, Current - ${codeFound.balance}`
+            }
+        };
+
+        return {
+            success: true
+        };
+    }
+    catch (err) {
+        console.error("[checkRedeemCode]: ", err);
+        return {
+            success: false,
             message: "Something Went Wrong"
         }
     }
