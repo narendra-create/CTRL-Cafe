@@ -111,6 +111,8 @@
 - [ ] Add retry booking feature in frontend
 - [x] Wire up rewards page
 - [x] Add a input for redeem code on book page
+- [ ] send redeemcode with booking function when provided
+- [ ] show success page without opening razorpay when redeemCode covers total amount fully
 - [ ] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
 
 ## Functions/APIs for rate Limiting
