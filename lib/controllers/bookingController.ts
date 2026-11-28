@@ -3,14 +3,14 @@ import { db } from "@/src/index";
 import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
 import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql } from "drizzle-orm";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
-import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
+import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
 import { formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/utils/tools";
 import { BookingDetailsResponse } from "@/types/bookingTypes";
 import { addPoints, redeemPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
-import z, { input } from "zod";
+import z from "zod";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -979,3 +979,254 @@ export const deleteBooking = async (bookingId: string): Promise<{
         }
     }
 };
+
+export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
+    success: boolean;
+    message?: string;
+    booking?: typeof bookings.$inferSelect;
+}> => {
+    try {
+        //Validation
+        const { error: zodError, data: InputParsed } = offlineBookingSchema.safeParse(input);
+        if (zodError) {
+            return {
+                success: false,
+                message: zodError.message
+            }
+        };
+        if (InputParsed.gameStations.length === 0) {
+            return {
+                success: false,
+                message: "Choose Atleast one station to play"
+            }
+        }
+
+        //Authentication
+        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+
+        //Time Checks
+        const now = new Date();
+        const walkInGraceWindow = new Date(now.getTime() - 5 * 60 * 1000);
+        const convertedStartTime = new Date(InputParsed.startTime);
+        const convertedEndTime = new Date(InputParsed.endTime);
+        const durationInHours = (convertedEndTime.getTime() - convertedStartTime.getTime()) / (1000 * 60 * 60);
+
+        if (convertedStartTime >= convertedEndTime) {
+            return {
+                success: false,
+                message: "Endtime must be after StartTime"
+            }
+        };
+        if (convertedStartTime < walkInGraceWindow) {
+            return {
+                success: false,
+                message: "StartTime cannot be in the past"
+            }
+        };
+        if (durationInHours < 0.5) {
+            return {
+                success: false,
+                message: "Minimum duration must be 30 minutes"
+            }
+        };
+
+        //Station Availability
+        const requestedStationIds = [...new Set(InputParsed.gameStations.map((s) => s.stationId))];
+        if (requestedStationIds.length !== InputParsed.gameStations.length) {
+            return {
+                success: false,
+                message: "Duplicate stations selected"
+            }
+        };
+
+        const dbRecords = requestedStationIds.length > 0 ?
+            await db.select({
+                stationId: gameStations.id,
+                stationLabel: gameStations.stationLabel,
+                frontendLabel: gameStations.frontendLabel,
+                isActive: gameStations.isActive,
+
+                //Device Details
+                deviceId: devices.id,
+                deviceName: devices.deviceName,
+                maxPlayers: devices.maxPlayers,
+                extraConsolePrice: devices.extraConsolePrice,
+                deviceHourlyRate: devices.hourlyRate,
+
+                conflictBookingId: bookings.id,
+            })
+                .from(gameStations)
+                .innerJoin(devices, eq(gameStations.deviceId, devices.id))
+                .leftJoin(bookingStations, and(
+                    eq(bookingStations.gameStationId, gameStations.id),
+                    lt(bookingStations.startTime, convertedEndTime),
+                    gt(bookingStations.endTime, convertedStartTime)
+                ))
+                .leftJoin(bookings, and(
+                    eq(bookings.id, bookingStations.bookingId),
+                    eq(bookings.isArchived, false),
+                    inArray(bookings.bookingStatus, ["hold", "confirmed", "pending"]),
+                    or(
+                        ne(bookings.bookingStatus, "hold"),
+                        gt(bookings.holdExpiresAt, now)
+                    )
+                ))
+                .where(inArray(gameStations.id, requestedStationIds))
+            : [];
+
+        if (dbRecords.length === 0 || new Set(dbRecords.map(s => s.stationId)).size !== requestedStationIds.length) {
+            return {
+                success: false,
+                message: "One or more selected Stations do not exist"
+            }
+        };
+        const inactiveStations = dbRecords.filter((s) => !s.isActive);
+        if (inactiveStations.length > 0) {
+            return {
+                success: false,
+                message: `Stations Under Maintenance: ${inactiveStations.map((s) => s.frontendLabel).join(", ")}`
+            }
+        };
+
+        const conflict = dbRecords.find(s => s.conflictBookingId !== null);
+        if (conflict) {
+            return {
+                success: false,
+                message: `Station ${conflict.frontendLabel} is already reserved for this time.`
+            }
+        };
+
+        //Pricing & Players Calculation
+        const stationsMapped = new Map(dbRecords.map((s) => [s.stationId, s]));
+        let totalPlayers = 0;
+        let totalCalculatedAmount = 0;
+
+        for (const item of InputParsed.gameStations) {
+            const singleStation = stationsMapped.get(item.stationId)!;
+
+            if (!Number.isInteger(item.playersCount) || item.playersCount <= 0 || item.playersCount > singleStation.maxPlayers) {
+                return {
+                    success: false,
+                    message: `Station ${singleStation.frontendLabel} allows 1 to ${singleStation.maxPlayers} players.`
+                };
+            };
+
+            totalPlayers += item.playersCount;
+            totalCalculatedAmount += durationInHours * Number(singleStation.deviceHourlyRate) * item.playersCount;
+        };
+
+        //Redeem Code
+        let discount = 0;
+        let codeId: string | null = null;
+
+        if (InputParsed.paymentMethod === "coupon_code" && !InputParsed.redeemCode) {
+            return {
+                success: false,
+                message: "Please provide a redeem code"
+            }
+        };
+
+        if (InputParsed.redeemCode) {
+            const [foundCode] = await db.select().from(redeemCode).where(and(
+                eq(redeemCode.code, InputParsed.redeemCode),
+                eq(redeemCode.codeStatus, "active"),
+                gt(redeemCode.validTill, now),
+                gte(redeemCode.balance, 65)
+            ));
+
+            if (!foundCode) {
+                return {
+                    success: false,
+                    message: "Invalid or expired redeem code"
+                }
+            };
+
+            discount = Math.min(totalCalculatedAmount, foundCode.balance);
+            codeId = foundCode.id;
+        };
+
+        const finalAmount = Math.max(0, totalCalculatedAmount - discount);
+
+        if (InputParsed.paymentMethod === "coupon_code" && finalAmount > 0) {
+            return {
+                success: false,
+                message: "Coupon balance is insufficient for the total amount"
+            }
+        };
+
+        //Create Booking
+        const bookingTransaction = await db.transaction(async (tx) => {
+            if (codeId && discount > 0) {
+                const [deducted] = await tx.update(redeemCode).set({
+                    balance: sql`${redeemCode.balance} - ${discount}`,
+                    codeStatus: sql`CASE WHEN ${redeemCode.balance} <= ${discount} THEN 'used'::coupon_status_enum ELSE 'active'::coupon_status_enum END`
+                }).where(and(
+                    eq(redeemCode.id, codeId),
+                    eq(redeemCode.codeStatus, "active"),
+                    gt(redeemCode.validTill, now),
+                    gte(redeemCode.balance, discount)
+                )).returning({ id: redeemCode.id });
+
+                if (!deducted) {
+                    throw new Error("REDEEM_CODE_UNAVAILABLE");
+                }
+            }
+
+            const [newBooking] = await tx.insert(bookings).values({
+                guestName: InputParsed.guestName,
+                guestPhone: InputParsed.guestPhone,
+                endTime: convertedEndTime,
+                startTime: convertedStartTime,
+                totalAmount: finalAmount.toFixed(2),
+                discountAmount: discount.toFixed(2),
+                bookedByAdminId: dbuser.userId,
+                bookingSource: "offline",
+                bookingStatus: "confirmed",
+                paidAmount: finalAmount.toFixed(2),
+                playersCount: totalPlayers,
+                rewardGranted: false,
+                redeemCodeId: codeId,
+                paymentMethod: InputParsed.paymentMethod
+            }).returning();
+
+            const stationRows: Array<typeof bookingStations.$inferInsert> = InputParsed.gameStations.map((station) => ({
+                bookingId: newBooking.id,
+                gameStationId: station.stationId,
+                startTime: convertedStartTime,
+                endTime: convertedEndTime,
+                playersCount: station.playersCount
+            }));
+            await tx.insert(bookingStations).values(stationRows);
+
+            return newBooking;
+        });
+
+        return {
+            success: true,
+            booking: bookingTransaction
+        };
+    }
+    catch (err: any) {
+        if (err?.message === "REDEEM_CODE_UNAVAILABLE") {
+            return {
+                success: false,
+                message: "Redeem code is invalid, expired, or has insufficient balance."
+            };
+        }
+
+        const code = err?.code ?? err?.cause?.code;
+        if (code === "23P01") {
+            return {
+                success: false,
+                message: "This station was just claimed by someone else. Please try again."
+            };
+        }
+
+        console.error("[createWalkInBooking]: ", err);
+        return {
+            success: false,
+            message: "Something went wrong while creating walk-in booking."
+        }
+    }
+}

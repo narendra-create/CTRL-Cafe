@@ -23,8 +23,8 @@ export const bookSeatSchema = z.object({
 });
 
 export const offlineBookingSchema = seatHoldSchema.extend({
-    guestName: z.string().min(1, "Guest name is required"),
-    guestPhone: z.string().min(10, "Valid phone number required"),
+    guestName: z.string().trim().min(1, "Guest name is required"),
+    guestPhone: z.string().trim().min(10, "Valid phone number required"),
     paymentMethod: z.enum(["cash", "counter_upi", "coupon_code"]),
     redeemCode: z.string().trim().optional()
 });

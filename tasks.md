@@ -49,7 +49,7 @@
 - [x] Make functions for rewards page (generateRedeemCode, getMyRedeemCodes)
 - [x] Make A table for redeem codes on schema
 - [x] Add some values in bookings table for offline bookings
-- [ ] Make controller functions for admin to register walk in bookings
+- [x] Make controller functions for admin to register walk in bookings
 - [ ] Wire up redeemRewards in book page
 - [ ] Update BookingTypes
 
