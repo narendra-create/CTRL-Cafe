@@ -36,6 +36,7 @@ const Rewards = async () => {
   const currentPoints = user.data ? user.data.rewardPoints : 0;
 
   const getRedeemCode = async () => {
+    "use server";
     if (!user.data?.id) {
       toast.add({
         type: "error",
@@ -65,7 +66,7 @@ const Rewards = async () => {
   };
 
   return (
-    <main>
+    <main className="mt-5 md:mt-10">
       <RewardsClient
         redeemHistory={data}
         currentPoints={currentPoints}

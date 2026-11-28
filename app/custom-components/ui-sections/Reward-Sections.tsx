@@ -49,7 +49,7 @@ export default function RewardsSection({
   onClaim,
   loginHref = "/auth/login",
   bookHref = "/book",
-  howItWorksHref = "/rewards",
+  howItWorksHref = "/Rewards",
 }: RewardsSectionProps) {
   const isMember = typeof points === "number";
   const [demoHours, setDemoHours] = useState(DEMO_START_HOURS);

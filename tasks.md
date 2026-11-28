@@ -109,7 +109,7 @@
 - [x] Update booking Details response object acording to ticket card
 - [x] Fix the both copy button checked upon pressing one issue
 - [ ] Add retry booking feature in frontend
-- [ ] Wire up rewards page
+- [x] Wire up rewards page
 - [ ] Add a input for redeem code on book page
 - [ ] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
 

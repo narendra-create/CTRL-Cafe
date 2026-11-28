@@ -277,7 +277,7 @@ const RewardsHomepageSection = ({
   Points: undefined | null | number;
 }) => {
   function onClaim() {
-    redirect("/rewards");
+    redirect("/Rewards");
   }
 
   return (
