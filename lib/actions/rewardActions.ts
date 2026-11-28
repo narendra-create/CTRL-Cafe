@@ -3,7 +3,6 @@ import { bookings, profiles, redeemCode } from "@/src/db/schema";
 import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
 import { createClient } from "@/lib/supabase/serverClient";
-import { m } from "motion/react";
 
 //Helping Functions
 export const addPoints = async (userId: string, bookingId: string): Promise<{

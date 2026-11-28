@@ -18,8 +18,16 @@ import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/components/ui/toast";
 import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 
+type BookingSidebarProps = {
+  onCheckRedeemCode?: (
+    code: string,
+  ) => Promise<{ success: boolean; message?: string }>;
+};
+
 /* Section: Main Component */
-export default function BookingSidebar() {
+export default function BookingSidebar({
+  onCheckRedeemCode,
+}: BookingSidebarProps) {
   const {
     setSelectedDevices,
     selectedDevices,
@@ -38,6 +46,7 @@ export default function BookingSidebar() {
 
   const [error, seterror] = useState<string | null>(null);
   const [pending, setpending] = useState(false);
+  const [checkingCode, setCheckingCode] = useState(false);
   const redeemInputId = useId();
   const redeemErrorId = `${redeemInputId}-error`;
   const redeemInputRef = useRef<HTMLInputElement>(null);
@@ -301,9 +310,9 @@ export default function BookingSidebar() {
   }
 
   /* Section: Redeem Code Handlers */
-  function handleCheckRedeemCode(e: React.FormEvent<HTMLFormElement>) {
+  async function handleCheckRedeemCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (isRedeemLocked) return;
+    if (isRedeemLocked || checkingCode) return;
 
     const trimmedCode = redeemCode.trim();
     if (!trimmedCode) {
@@ -312,7 +321,25 @@ export default function BookingSidebar() {
       return;
     }
 
-    setRedeemCode(trimmedCode);
+    if (onCheckRedeemCode) {
+      setCheckingCode(true);
+      try {
+        const result = await onCheckRedeemCode(trimmedCode);
+        if (!result.success) {
+          setRedeemError(result.message ?? "Invalid redeem code");
+          redeemInputRef.current?.focus();
+          return;
+        }
+      } catch {
+        setRedeemError("Something went wrong while checking redeem code");
+        redeemInputRef.current?.focus();
+        return;
+      } finally {
+        setCheckingCode(false);
+      }
+    }
+
+    setRedeemCode(trimmedCode.toUpperCase());
     setRedeemError(null);
     setIsRedeemLocked(true);
   }
@@ -475,7 +502,11 @@ export default function BookingSidebar() {
 
         {/* Section: Redeem Code */}
         <div className="mx-5 mb-4 border-t border-neutral-400 dark:border-neutral-500 pt-4">
-          <form onSubmit={handleCheckRedeemCode} className="space-y-3" noValidate>
+          <form
+            onSubmit={handleCheckRedeemCode}
+            className="space-y-3"
+            noValidate
+          >
             <label
               htmlFor={redeemInputId}
               className="block text-sm font-bold text-foreground"
@@ -490,7 +521,7 @@ export default function BookingSidebar() {
                   id={redeemInputId}
                   name="redeemCode"
                   type="text"
-                  value={redeemCode}
+                  value={redeemCode.toUpperCase()}
                   onChange={(e) => {
                     if (isRedeemLocked) return;
                     setRedeemCode(e.target.value);
@@ -525,9 +556,11 @@ export default function BookingSidebar() {
               {!isRedeemLocked && (
                 <button
                   type="submit"
-                  className="min-h-12 shrink-0 rounded-xl bg-accent text-accent-foreground px-4 py-2.5 text-sm font-bold cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground dark:focus-visible:ring-accent"
+                  disabled={checkingCode}
+                  aria-busy={checkingCode}
+                  className="min-h-12 shrink-0 rounded-xl bg-accent text-accent-foreground px-4 py-2.5 text-sm font-bold cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground dark:focus-visible:ring-accent disabled:cursor-not-allowed"
                 >
-                  Check Code
+                  {checkingCode ? "Checking..." : "Check Code"}
                 </button>
               )}
             </div>
@@ -549,7 +582,10 @@ export default function BookingSidebar() {
                   role="status"
                   className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400"
                 >
-                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  <CheckCircle2
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>Code applied and locked</span>
                 </p>
                 <button
