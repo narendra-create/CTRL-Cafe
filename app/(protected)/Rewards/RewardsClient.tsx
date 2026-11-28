@@ -48,41 +48,6 @@ export interface RewardsClientProps {
   handleRedeem?: () => Promise<RedeemResponse>;
 }
 
-/* Section: Mock Data */
-const MOCK_CURRENT_POINTS = 130;
-const MOCK_GOAL_POINTS = 65;
-
-const MOCK_REDEEM_HISTORY: RedeemHistoryItem[] = [
-  {
-    id: "rew-1",
-    code: "CTRL-PLAY90",
-    validTill: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString(),
-    balance: 90,
-    couponStatus: "active",
-  },
-  {
-    id: "rew-2",
-    code: "CTRL-SES31",
-    validTill: new Date(Date.now() + 115 * 24 * 60 * 60 * 1000).toISOString(),
-    balance: 31,
-    couponStatus: "active",
-  },
-  {
-    id: "rew-3",
-    code: "CTRL-USED00",
-    validTill: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
-    balance: 0,
-    couponStatus: "used",
-  },
-  {
-    id: "rew-4",
-    code: "CTRL-EXP90",
-    validTill: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString(),
-    balance: 90,
-    couponStatus: "expired",
-  },
-];
-
 /* Section: Helpers */
 function formatDate(dateValue: string | Date): string {
   try {
@@ -106,9 +71,9 @@ function calculateFutureDate(months = 6): string {
 
 /* Section: Main Component */
 export default function RewardsClient({
-  currentPoints = MOCK_CURRENT_POINTS,
-  goalPoints = MOCK_GOAL_POINTS,
-  redeemHistory = MOCK_REDEEM_HISTORY,
+  currentPoints = 0,
+  goalPoints = 65,
+  redeemHistory = [],
   handleRedeem,
 }: RewardsClientProps) {
   /* Section: State */

@@ -50,7 +50,7 @@
 - [x] Make A table for redeem codes on schema
 - [x] Add some values in bookings table for offline bookings
 - [x] Make controller functions for admin to register walk in bookings
-- [ ] Wire up redeemRewards in book page
+- [x] Wire up redeemRewards in book page
 - [ ] Update BookingTypes
 
 ## Importent on 09/11/2026
