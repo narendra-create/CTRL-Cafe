@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { useBooking } from "@/app/book/Book-page-contaxt";
 import { ARENAS } from "@/lib/static-data/Booking-data";
 import { rupeesToPaise, toIndiaDateTime, toMinutes } from "@/lib/utils/tools";
@@ -16,6 +16,7 @@ import {
 import Script from "next/script";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/components/ui/toast";
+import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 
 /* Section: Main Component */
 export default function BookingSidebar() {
@@ -26,10 +27,20 @@ export default function BookingSidebar() {
     endTime,
     selectedFoods,
     date,
+    redeemCode,
+    setRedeemCode,
+    isRedeemLocked,
+    setIsRedeemLocked,
+    redeemError,
+    setRedeemError,
+    clearRedeemCode,
   } = useBooking();
 
   const [error, seterror] = useState<string | null>(null);
   const [pending, setpending] = useState(false);
+  const redeemInputId = useId();
+  const redeemErrorId = `${redeemInputId}-error`;
+  const redeemInputRef = useRef<HTMLInputElement>(null);
   //defining some navigation things
   const router = useRouter();
   const pathname = usePathname();
@@ -289,6 +300,30 @@ export default function BookingSidebar() {
     }
   }
 
+  /* Section: Redeem Code Handlers */
+  function handleCheckRedeemCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isRedeemLocked) return;
+
+    const trimmedCode = redeemCode.trim();
+    if (!trimmedCode) {
+      setRedeemError("Please enter a redeem code");
+      redeemInputRef.current?.focus();
+      return;
+    }
+
+    setRedeemCode(trimmedCode);
+    setRedeemError(null);
+    setIsRedeemLocked(true);
+  }
+
+  function handleChangeRedeemCode() {
+    clearRedeemCode();
+    requestAnimationFrame(() => {
+      redeemInputRef.current?.focus();
+    });
+  }
+
   async function handleProceed() {
     if (isReviewStep) {
       await handleBook();
@@ -437,6 +472,97 @@ export default function BookingSidebar() {
             </div>
           </div>
         )}
+
+        {/* Section: Redeem Code */}
+        <div className="mx-5 mb-4 border-t border-neutral-400 dark:border-neutral-500 pt-4">
+          <form onSubmit={handleCheckRedeemCode} className="space-y-3" noValidate>
+            <label
+              htmlFor={redeemInputId}
+              className="block text-sm font-bold text-foreground"
+            >
+              Have A Redeem Code ?
+            </label>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <input
+                  ref={redeemInputRef}
+                  id={redeemInputId}
+                  name="redeemCode"
+                  type="text"
+                  value={redeemCode}
+                  onChange={(e) => {
+                    if (isRedeemLocked) return;
+                    setRedeemCode(e.target.value);
+                    if (redeemError) setRedeemError(null);
+                  }}
+                  readOnly={isRedeemLocked}
+                  aria-readonly={isRedeemLocked}
+                  aria-invalid={redeemError ? "true" : "false"}
+                  aria-describedby={redeemError ? redeemErrorId : undefined}
+                  placeholder="Enter redeem code"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  className={`w-full min-h-12 rounded-xl border px-3 py-2.5 text-base font-semibold text-foreground placeholder:text-neutral-600 dark:placeholder:text-neutral-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isRedeemLocked
+                      ? "border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950 pr-9 cursor-default"
+                      : redeemError
+                        ? "border-red-600 dark:border-red-400 bg-background"
+                        : "border-neutral-400 dark:border-neutral-500 bg-background focus-visible:border-accent"
+                  }`}
+                />
+                {isRedeemLocked && (
+                  <Lock
+                    className="size-4 text-emerald-700 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+
+              {!isRedeemLocked && (
+                <button
+                  type="submit"
+                  className="min-h-12 shrink-0 rounded-xl bg-accent text-accent-foreground px-4 py-2.5 text-sm font-bold cursor-pointer transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground dark:focus-visible:ring-accent"
+                >
+                  Check Code
+                </button>
+              )}
+            </div>
+
+            {redeemError && (
+              <p
+                id={redeemErrorId}
+                role="alert"
+                className="flex items-center gap-1.5 text-xs font-bold text-red-600 dark:text-red-400"
+              >
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>{redeemError}</span>
+              </p>
+            )}
+
+            {isRedeemLocked && (
+              <div className="flex flex-col items-start gap-1 pt-0.5">
+                <p
+                  role="status"
+                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400"
+                >
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Code applied and locked</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleChangeRedeemCode}
+                  className="py-1 text-xs font-bold text-foreground underline underline-offset-4 decoration-current hover:text-amber-600 dark:hover:text-accent cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                >
+                  Change code
+                </button>
+              </div>
+            )}
+          </form>
+        </div>
 
         {/* Section: Sidebar CTA */}
         <div className="px-5 pb-5">

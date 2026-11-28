@@ -55,6 +55,13 @@ type BookingContextType = {
   addFood: (food: FoodItemType, quantity?: number) => void;
   setRazorpayOrderId: Dispatch<SetStateAction<string | null>>;
   razorpayOrderId: string | null;
+  redeemCode: string;
+  setRedeemCode: Dispatch<SetStateAction<string>>;
+  isRedeemLocked: boolean;
+  setIsRedeemLocked: Dispatch<SetStateAction<boolean>>;
+  redeemError: string | null;
+  setRedeemError: Dispatch<SetStateAction<string | null>>;
+  clearRedeemCode: () => void;
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
@@ -65,10 +72,19 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   >([]);
   const [selectedFoods, setSelectedFoods] = useState<cartItemType[]>([]);
   const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
+  const [redeemCode, setRedeemCode] = useState("");
+  const [isRedeemLocked, setIsRedeemLocked] = useState(false);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
 
   const [date, setDate] = useState(() => getIndiaDateKey());
   const [startTime, setStartTime] = useState("10:00");
   const [endTime, setEndTime] = useState("20:00");
+
+  function clearRedeemCode() {
+    setRedeemCode("");
+    setIsRedeemLocked(false);
+    setRedeemError(null);
+  }
 
   function addFood(food: FoodItemType, quantity = 1) {
     setSelectedFoods((currentfoods) => {
@@ -152,6 +168,13 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         addFood,
         setRazorpayOrderId,
         razorpayOrderId,
+        redeemCode,
+        setRedeemCode,
+        isRedeemLocked,
+        setIsRedeemLocked,
+        redeemError,
+        setRedeemError,
+        clearRedeemCode,
       }}
     >
       {children}
