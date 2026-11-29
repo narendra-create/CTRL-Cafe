@@ -62,6 +62,8 @@ type BookingContextType = {
   redeemError: string | null;
   setRedeemError: Dispatch<SetStateAction<string | null>>;
   clearRedeemCode: () => void;
+  redeemPoints: string | number | null;
+  setRedeemPoints: Dispatch<SetStateAction<string | number | null>>;
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
@@ -75,6 +77,9 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [redeemCode, setRedeemCode] = useState("");
   const [isRedeemLocked, setIsRedeemLocked] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
+  const [redeemPoints, setRedeemPoints] = useState<string | number | null>(
+    null,
+  );
 
   const [date, setDate] = useState(() => getIndiaDateKey());
   const [startTime, setStartTime] = useState("10:00");
@@ -175,6 +180,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         redeemError,
         setRedeemError,
         clearRedeemCode,
+        redeemPoints,
+        setRedeemPoints,
       }}
     >
       {children}
