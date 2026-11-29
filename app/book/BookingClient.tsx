@@ -126,7 +126,7 @@ function ArenaInfoCard({
       </div>
       <div className="text-right shrink-0">
         <p className="text-[26px] md:text-3xl font-bold leading-none text-yellow-600 dark:text-accent">
-          ₹{arena.price}
+         <span className="text-sm text-center">From</span> ₹{arena.price}
         </p>
         <p className="text-[10px] md:text-[12px] tracking-[0.11em] text-muted-foreground font-semibold mt-1.5">
           /Hour per device
@@ -142,15 +142,15 @@ function ArenaInfoCard({
 /* Section: Device Card */
 
 function DeviceCard({
-  arena,
-  deviceNumber,
+  maxPlayers = 0,
+  frontendLabel = "Station",
   isBooked,
   players,
   onToggle,
   onAdjust,
 }: {
-  arena: Arena;
-  deviceNumber: number;
+  maxPlayers: number | string;
+  frontendLabel: string;
   isBooked: boolean;
   players: number;
   onToggle: () => void;
@@ -192,10 +192,10 @@ function DeviceCard({
       </div>
 
       <span className="block text-[15px] font-semibold md:text-xl">
-        {arena.label} {deviceNumber}
+        {frontendLabel}
       </span>
       <span className="block text-[12px] md:text-[15px] text-foreground/60 dark:text-muted-foreground mt-0.5">
-        {isBooked ? "Booked" : `Up to ${arena.maxPlayers} players`}
+        {isBooked ? "Booked" : `Up to ${maxPlayers} players`}
       </span>
 
       {/* Player stepper */}
@@ -273,7 +273,25 @@ export default function BookingClient({
     operatingHours.close,
   );
 
-  const arena = ARENAS.find((a) => a.key === selectedArena)!;
+  const staticArena = ARENAS.find((a) => a.key === selectedArena)!;
+  const visibleDevices = deviceList.filter(
+    (d) => d.type.toUpperCase() === selectedArena,
+  );
+  const arenaStations = visibleDevices.flatMap((d) => d.game_stations ?? []);
+  const totalUnits = arenaStations.length;
+  const freeUnits = arenaStations.filter((s) => !s.isBooked).length;
+  const arena: Arena = {
+    ...staticArena,
+    price:
+      visibleDevices.length > 0
+        ? Math.min(...visibleDevices.map((d) => Number(d.hourlyRate)))
+        : staticArena.price,
+    totalUnits,
+    maxPlayers:
+      visibleDevices.length > 0
+        ? Math.max(...visibleDevices.map((d) => d.maxPlayers))
+        : staticArena.maxPlayers,
+  };
 
   const durationHours = Math.max(
     0,
@@ -328,13 +346,6 @@ export default function BookingClient({
     setHasCustomTimeSelected(true);
   }
 
-  const visibleDevices = deviceList.filter(
-    (d) => d.type.toUpperCase() === selectedArena,
-  );
-
-  const arenaStations = visibleDevices.flatMap((d) => d.game_stations ?? []);
-  const totalUnits = arenaStations.length;
-  const freeUnits = arenaStations.filter((s) => !s.isBooked).length;
 
   return (
     <section className="flex flex-col gap-8 md:gap-10">
@@ -538,8 +549,8 @@ export default function BookingClient({
                       return (
                         <DeviceCard
                           key={station.id}
-                          arena={arena}
-                          deviceNumber={index + 1}
+                          maxPlayers={device.maxPlayers}
+                          frontendLabel={station.frontendLabel}
                           isBooked={station.isBooked}
                           players={players}
                           onToggle={() => toggleDevice(station, device)}
