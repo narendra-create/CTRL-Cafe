@@ -24,8 +24,9 @@ export type TicketCardProps = {
   endTime: Date | string;
   isRewardGranted: boolean | string;
   paidAmount: number | string;
+  originalPrice?: number | string | null;
   bookingId: string;
-  razorpayOrderId: string;
+  razorpayOrderId?: string | null;
   bookedStations: TicketStationsDetails[];
   orderedSnacks: TicketSnacksDetails[];
 };
@@ -33,6 +34,19 @@ export type TicketCardProps = {
 const BookingTicketCard = ({ Props }: { Props: TicketCardProps }) => {
   const [bookingIdCopied, setBookingIdCopied] = useState(false);
   const [paymentIdCopied, setPaymentIdCopied] = useState(false);
+
+  const numericPaidAmount = Number(Props.paidAmount);
+  const isPaidByRedeemCode = numericPaidAmount === 0;
+  const numericOriginalPrice =
+    Props.originalPrice !== undefined &&
+    Props.originalPrice !== null &&
+    Props.originalPrice !== ""
+      ? Number(Props.originalPrice)
+      : null;
+  const hasRedeemDiscount =
+    numericOriginalPrice !== null &&
+    Number.isFinite(numericOriginalPrice) &&
+    numericOriginalPrice > numericPaidAmount;
 
   const formattedStartTime = formatTimeIntoShortReadableText(Props.startTime);
   const formattedEndTime = formatTimeIntoShortReadableText(Props.endTime);
@@ -143,13 +157,24 @@ const BookingTicketCard = ({ Props }: { Props: TicketCardProps }) => {
           </div>
         </div>
         <div className="flex flex-col md:flex-row-reverse md:justify-between md:mt-6 md:pl-0.5">
-          <div className="flex justify-between items-center px-[8%] md:px-4 md:w-[40%] bg-accent text-accent-foreground font-heading py-4 rounded-xl my-7 md:my-0 md:mt-12">
-            <span className="font-bold text-sm md:text-[14px] md:font-extrabold">
+          <div className="flex justify-between items-center gap-3 px-[8%] md:px-4 md:w-[40%] bg-accent text-accent-foreground font-heading py-4 rounded-xl my-7 md:my-0 md:mt-12">
+            <span className="font-bold text-sm md:text-[14px] md:font-extrabold shrink-0">
               Grand Total
             </span>
-            <span className="font-extrabold md:font-[1000] tracking-tighter text-xl md:text-2xl overflow-x-auto w-[60%] text-end">
-              ₹{formatMoneydash(Number(Props.paidAmount))}
-            </span>
+            {hasRedeemDiscount ? (
+              <div className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-0.5 text-end">
+                <del className="text-sm md:text-base font-bold opacity-70 decoration-2">
+                  ₹{formatMoneydash(numericOriginalPrice)}
+                </del>
+                <span className="font-extrabold md:font-black tracking-tighter text-xl md:text-2xl">
+                  ₹{formatMoneydash(numericPaidAmount)}
+                </span>
+              </div>
+            ) : (
+              <span className="font-extrabold md:font-[1000] tracking-tighter text-xl md:text-2xl overflow-x-auto w-[60%] text-end">
+                ₹{formatMoneydash(numericPaidAmount)}
+              </span>
+            )}
           </div>
           <div className="flex flex-col">
             <h6 className="text-xs font-medium">Booking ID</h6>
@@ -177,26 +202,32 @@ const BookingTicketCard = ({ Props }: { Props: TicketCardProps }) => {
             </div>
             <h6 className="text-xs font-medium mt-2.5">Payment ID</h6>
             <div className="flex items-center gap-2 break-all">
-              <p className="font-medium text-sm">{Props.razorpayOrderId}</p>
-              <button
-                type="button"
-                onClick={() => handleCopy("paymentId")}
-                aria-label="Copy payment ID"
-                title={paymentIdCopied ? "Copied!" : "Copy Payment ID"}
-                className={`rounded-full p-2 transition-all duration-200
-                bg-foreground/8 backdrop-blur-sm border border-foreground/50 active:scale-90
-                ${paymentIdCopied ? "text-green-300 scale-110" : "text-white/78 hover:text-white hover:bg-foreground/20"}`}
-              >
-                {paymentIdCopied ? (
-                  <Check
-                    size={16}
-                    strokeWidth={5}
-                    className="animate-in zoom-in duration-200"
-                  />
-                ) : (
-                  <Copy size={16} strokeWidth={3} />
-                )}
-              </button>
+              {isPaidByRedeemCode ? (
+                <p className="font-medium text-sm">Paid by redeem code</p>
+              ) : (
+                <>
+                  <p className="font-medium text-sm">{Props.razorpayOrderId}</p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy("paymentId")}
+                    aria-label="Copy payment ID"
+                    title={paymentIdCopied ? "Copied!" : "Copy Payment ID"}
+                    className={`rounded-full p-2 transition-all duration-200
+                    bg-foreground/8 backdrop-blur-sm border border-foreground/50 active:scale-90
+                    ${paymentIdCopied ? "text-green-300 scale-110" : "text-white/78 hover:text-white hover:bg-foreground/20"}`}
+                  >
+                    {paymentIdCopied ? (
+                      <Check
+                        size={16}
+                        strokeWidth={5}
+                        className="animate-in zoom-in duration-200"
+                      />
+                    ) : (
+                      <Copy size={16} strokeWidth={3} />
+                    )}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -241,10 +272,14 @@ const BookingTicketCard = ({ Props }: { Props: TicketCardProps }) => {
           <div className="bg-accent text-accent-foreground flex text-xs md:text-sm px-2 py-1.5 mt-3 mb-2 rounded-xl items-center justify-center gap-1">
             <Star fill="black" size={17} className="mb-0.5 hidden md:block" />
             <Star fill="black" size={13} className="mb-0.5 md:hidden" />
-            <span>
-              <span>+</span>
-              <span className="font-[1000] md:font-bold">10 pts earned</span>
-            </span>
+            {isPaidByRedeemCode ? (
+              <span className="font-black md:font-bold">0 pts earned</span>
+            ) : (
+              <span>
+                <span>+</span>
+                <span className="font-[1000] md:font-bold">10 pts earned</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
