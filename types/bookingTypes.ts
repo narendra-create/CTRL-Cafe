@@ -17,6 +17,7 @@ export interface BookingDetailsData {
     deviceName: string;
     hourlyRate: string;
     foodItems: BookingDetailsSnack[];
+    paidAmount: string;
 }
 export interface BookingDetailsResponse {
     success: boolean;
