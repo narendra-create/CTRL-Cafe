@@ -219,7 +219,7 @@ const TicketPage = ({ params }: Props) => {
     startTime: bookingDetails.startTime,
     endTime: bookingDetails.endTime,
     isRewardGranted: true,
-    paidAmount: bookingDetails.totalAmount,
+    paidAmount: bookingDetails.paidAmount,
     bookingId: bookingDetails.id,
     razorpayOrderId: bookingDetails.razorpayOrderId || "pay_verified",
     bookedStations: [
@@ -234,6 +234,7 @@ const TicketPage = ({ params }: Props) => {
         snackname: food.name,
         qty: food.qty,
       })) || [],
+      originalPrice: bookingDetails.totalAmount
   };
 
   return (
@@ -376,7 +377,9 @@ const TicketPage = ({ params }: Props) => {
               </div>
             </div>
             <p className="text-xs md:text-sm font-medium text-muted-foreground leading-relaxed">
-              10 points earned with this booking. 10 more for a free hour.
+              {Number(bookingDetails.paidAmount) === 0
+                ? "0 points earned with this booking. 10 more for a free hour."
+                : "10 points earned with this booking. 10 more for a free hour."}
             </p>
           </div>
         </div>
