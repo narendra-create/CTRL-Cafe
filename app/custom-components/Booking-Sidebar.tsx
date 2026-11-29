@@ -19,9 +19,11 @@ import { toast } from "@/components/ui/toast";
 import { AlertCircle, CheckCircle2, Lock } from "lucide-react";
 
 type BookingSidebarProps = {
-  onCheckRedeemCode?: (
-    code: string,
-  ) => Promise<{ success: boolean; message?: string }>;
+  onCheckRedeemCode?: (code: string) => Promise<{
+    success: boolean;
+    message?: string;
+    currentPoints?: string | number;
+  }>;
 };
 
 /* Section: Main Component */
@@ -42,6 +44,8 @@ export default function BookingSidebar({
     redeemError,
     setRedeemError,
     clearRedeemCode,
+    redeemPoints,
+    setRedeemPoints,
   } = useBooking();
 
   const [error, seterror] = useState<string | null>(null);
@@ -92,7 +96,9 @@ export default function BookingSidebar({
     0,
   );
 
+  const appliedDiscount = Math.min(Number(redeemPoints), devicePrices);
   const grandTotal = devicePrices + foodItemPrices;
+  const discountedGrandTotal = Math.max(0, grandTotal - appliedDiscount);
   const canProceed = totalDevices > 0 && durationHours >= 0.5;
 
   function handleClearAll() {
@@ -153,20 +159,22 @@ export default function BookingSidebar({
       return;
     }
     // Safety check for Razorpay SDK availability
-    if (typeof window === "undefined" || !(window as any).Razorpay) {
-      const msg =
-        "Payment gateway is still loading. Please try again in a few seconds.";
-      seterror(msg);
-      setTimeout(() => {
-        seterror(null);
-      }, 10000);
-      toast.add({
-        type: "warning",
-        title: "Please wait",
-        description: msg,
-      });
-      setpending(false);
-      return;
+    if (discountedGrandTotal !== 0) {
+      if (typeof window === "undefined" || !(window as any).Razorpay) {
+        const msg =
+          "Payment gateway is still loading. Please try again in a few seconds.";
+        seterror(msg);
+        setTimeout(() => {
+          seterror(null);
+        }, 10000);
+        toast.add({
+          type: "warning",
+          title: "Please wait",
+          description: msg,
+        });
+        setpending(false);
+        return;
+      }
     }
     try {
       const payload: BookSeatInput = {
@@ -177,9 +185,44 @@ export default function BookingSidebar({
             qty: food.quantity,
           };
         }),
+        redeemCode:
+          redeemCode.length > 5 && isRedeemLocked && redeemError === null
+            ? redeemCode
+            : undefined,
       };
       const result = await bookSeat(payload);
-      if (!result.success || !result.data?.razorpay_orderId) {
+      if (!result.success || !result.data) {
+        const msg = result.message ?? "Booking failed. Redirecting...";
+        seterror(msg);
+        setTimeout(() => {
+          seterror(null);
+        }, 10000);
+        toast.add({
+          type: "error",
+          title: "Booking Failed",
+          description: msg,
+        });
+        return setTimeout(() => {
+          router.push("/book");
+        }, 5000);
+      }
+
+      if (
+        result.data.updatedBooking.bookingStatus === "confirmed" &&
+        !result.data.razorpay_orderId
+      ) {
+        toast.add({
+          type: "success",
+          title: "Booking Confirmed!",
+          description: "Your session is booked using your redeem code.",
+        });
+        router.push(
+          `/payment/success?bookingId=${result.data.updatedBooking.id}`,
+        );
+        return;
+      }
+
+      if (!result.data?.razorpay_orderId) {
         const msg =
           result.message ?? "Razorpay Order Id not found. Redirecting...";
         seterror(msg);
@@ -330,6 +373,7 @@ export default function BookingSidebar({
           redeemInputRef.current?.focus();
           return;
         }
+        setRedeemPoints(result.currentPoints ?? null);
       } catch {
         setRedeemError("Something went wrong while checking redeem code");
         redeemInputRef.current?.focus();
@@ -346,6 +390,7 @@ export default function BookingSidebar({
 
   function handleChangeRedeemCode() {
     clearRedeemCode();
+    setRedeemPoints(null);
     requestAnimationFrame(() => {
       redeemInputRef.current?.focus();
     });
@@ -360,6 +405,9 @@ export default function BookingSidebar({
       await handleHold();
     }
   }
+
+  const isRedeemCodeValid =
+    redeemCode.length > 5 && isRedeemLocked && redeemError === null;
 
   return (
     <>
@@ -386,9 +434,22 @@ export default function BookingSidebar({
               </button>
             )}
           </div>
-          <p className="text-[22px] md:text-2xl font-bold tracking-[-0.03em] leading-tight">
-            {canProceed ? `₹${grandTotal}` : "₹0"}
-          </p>
+          {isRedeemCodeValid ? (
+            <p className="text-[22px] md:text-2xl font-bold tracking-[-0.03em] leading-tight">
+              <del className="line-through decoration-2 decoration-red-500 mr-1.5">
+                {canProceed ? `₹${grandTotal}` : "₹0"}
+              </del>
+              {canProceed && (
+                <span className="text-green-600 dark:text-green-300">
+                  ₹{discountedGrandTotal}
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="text-[22px] md:text-2xl font-bold tracking-[-0.03em] leading-tight">
+              {canProceed ? `₹${grandTotal}` : "₹0"}
+            </p>
+          )}
           <p className="text-[12px] md:text-[15px] text-foreground/60 dark:text-muted-foreground mt-1">
             {!canProceed
               ? totalDevices === 0
@@ -408,7 +469,13 @@ export default function BookingSidebar({
             <ul className="grid gap-3 divide-y divide-black/25">
               {selectedDevices.map((device) => {
                 const DeviceTotalPrice =
-                  Number(device.hourlyRate) * Number(device.players);
+                  Number(device.hourlyRate) *
+                  durationHours *
+                  Number(device.players);
+                const discountedPrice = Math.max(
+                  0,
+                  DeviceTotalPrice - Number(redeemPoints),
+                );
 
                 return (
                   <li
@@ -425,7 +492,11 @@ export default function BookingSidebar({
                       </p>
                     </div>
                     <p className="text-[13px] md:text-lg font-bold shrink-0">
-                      ₹{DeviceTotalPrice}
+                      <span
+                        className={`${isRedeemCodeValid && "text-green-600 dark:text-green-300"}`}
+                      >
+                        ₹{DeviceTotalPrice}
+                      </span>
                     </p>
                   </li>
                 );
