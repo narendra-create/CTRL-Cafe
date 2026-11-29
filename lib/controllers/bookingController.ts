@@ -555,6 +555,7 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
                     totalAmount: finalBookingAmount,
                     paidAmount: "0.00",
                     redeemCodeId: codeId,
+                    discountAmount: String(discount),
                     paymentMethod: "coupon_code"
                 }).where(eq(bookings.id, booking.id)).returning();
                 return { updatedBooking };
@@ -844,7 +845,7 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
                     await tx.update(redeemCode).set({
                         // Dynamic: subtracts exact discount (e.g., 59, leaving 31!)
                         balance: sql`GREATEST(0, ${redeemCode.balance} - ${discount})`,
-                        codeStatus: sql`CASE WHEN ${redeemCode.balance} <= ${discount} THEN 'used'::coupon_status_enum ELSE 'active'::coupon_status_enum END`
+                        codeStatus: sql`CASE WHEN ${redeemCode.balance} <= ${discount} THEN 'used'::code_status_enum ELSE 'active'::code_status_enum END`
                     }).where(eq(redeemCode.id, bookingresponse.booking.redeemCodeId));
                 }
             }
@@ -1160,7 +1161,7 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
             if (codeId && discount > 0) {
                 const [deducted] = await tx.update(redeemCode).set({
                     balance: sql`${redeemCode.balance} - ${discount}`,
-                    codeStatus: sql`CASE WHEN ${redeemCode.balance} <= ${discount} THEN 'used'::coupon_status_enum ELSE 'active'::coupon_status_enum END`
+                    codeStatus: sql`CASE WHEN ${redeemCode.balance} <= ${discount} THEN 'used'::code_status_enum ELSE 'active'::code_status_enum END`
                 }).where(and(
                     eq(redeemCode.id, codeId),
                     eq(redeemCode.codeStatus, "active"),
