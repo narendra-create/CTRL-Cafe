@@ -138,6 +138,7 @@ export const getMyRedeemCodes = async (): Promise<{
 export const checkRedeemCode = async (code: string): Promise<{
     success: boolean;
     message?: string;
+    currentPoints?: number | string;
 }> => {
     try {
         const inputCode = code.trim().toUpperCase();
@@ -170,7 +171,8 @@ export const checkRedeemCode = async (code: string): Promise<{
         };
 
         return {
-            success: true
+            success: true,
+            currentPoints: codeFound.balance
         };
     }
     catch (err) {
