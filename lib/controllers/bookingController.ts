@@ -127,6 +127,7 @@ export const getBookingDetails = async (input: getBookingDetailsInput): Promise<
             playersCount: bookings.playersCount,
             holdExpiresAt: bookings.holdExpiresAt,
             razorpayOrderId: bookings.razorpayOrderId,
+            paidAmount: bookings.paidAmount,
 
             // Device info
             deviceName: devices.deviceName,
@@ -171,6 +172,7 @@ export const getBookingDetails = async (input: getBookingDetailsInput): Promise<
                 status: baseRow.status,
                 holdExpiresAt: baseRow.holdExpiresAt,
                 totalAmount: baseRow.totalAmount,
+                paidAmount: baseRow.paidAmount ?? baseRow.totalAmount,
                 endTime: baseRow.endTime,
                 startTime: baseRow.startTime,
                 hourlyRate: baseRow.hourlyRate,
