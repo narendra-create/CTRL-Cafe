@@ -2,7 +2,14 @@ import { redirect } from "next/navigation";
 import AdminDashboard from "@/app/(protected)/Dashboard/_components/AdminDashboard";
 import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard";
 import { createClient } from "@/lib/supabase/serverClient";
-import { getUpcomingBookingsAdmin } from "@/lib/controllers/bookingController";
+import {
+  createWalkInBooking,
+  getUpcomingBookingsAdmin,
+} from "@/lib/controllers/bookingController";
+import { getDevices } from "@/lib/controllers/deviceController";
+import { AdminQuickLinkItem } from "@/types/dashboardTypes";
+import { offlineBookingInput } from "@/lib/validations/bookingValidation";
+import { toast } from "@/components/ui/toast";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -19,7 +26,36 @@ export default async function DashboardPage() {
   if (user.app_metadata && user.app_metadata.account_type === "admin") {
     const result = await getUpcomingBookingsAdmin();
     const upcomingBookings = result.data ?? [];
-    return <AdminDashboard upcomingBookings={upcomingBookings} />;
+    const { data: DeviceList = [] } = await getDevices();
+    const QuickLinks: AdminQuickLinkItem[] = [
+      {
+        id: "devices",
+        title: "Manage devices",
+        description: "Add or edit stations",
+        href: "/admin/manage/devices",
+      },
+      {
+        id: "snacks",
+        title: "Manage snacks",
+        description: "Menu and stock",
+        href: "/admin/manage/snacks",
+      },
+      {
+        id: "games",
+        title: "Manage games",
+        description: "Game library",
+        href: "/admin/manage/games",
+      },
+    ];
+    return (
+      <AdminDashboard
+        upcomingBookings={upcomingBookings}
+        devices={DeviceList}
+        quickLinks={QuickLinks}
+        scanHref="/admin/ScanTicket"
+        onCreateWalkInBooking={createWalkInBooking}
+      />
+    );
   }
 
   if (user.app_metadata && user.app_metadata.account_type === "user") {
