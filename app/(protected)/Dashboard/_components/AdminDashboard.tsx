@@ -241,7 +241,7 @@ export default function AdminDashboard({
   const todayLabel = formatTodayHeading();
 
   return (
-    <main className="mx-auto w-full px-4 sm:px-6 md:w-9/10 md:px-0 2xl:w-full 2xl:px-5 pt-24 sm:pt-28 pb-12">
+    <main className="mx-auto md:mt-10 w-full px-5 sm:px-6 md:w-9/10 md:px-0 2xl:w-[85vw] 2xl:px-0 pt-1 sm:pt-28 pb-12">
       <AdminDashboardHeader todayLabel={todayLabel} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

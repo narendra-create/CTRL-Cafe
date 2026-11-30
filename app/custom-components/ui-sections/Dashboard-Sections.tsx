@@ -5,12 +5,23 @@ import Link from "next/link";
 import {
   CupSoda,
   Gamepad2,
+  Lock,
   Minus,
   Monitor,
   Plus,
   ScanLine,
 } from "lucide-react";
+import { DatePickerSimple } from "@/components/Date-Picker";
+import { TimePicker } from "@/components/ui/time-picker";
 import { toast } from "@/components/ui/toast";
+import {
+  createTimeSlots,
+  getIndiaDateKey,
+  getOperatingHours,
+  minutesToTime,
+  toIndiaDateTime,
+  toMinutes,
+} from "@/lib/utils/tools";
 import {
   offlineBookingInput,
   offlineBookingSchema,
@@ -40,13 +51,6 @@ const PAYMENT_OPTIONS: Array<{ key: WalkInPaymentMethod; label: string }> = [
 ];
 
 /* Section: Helpers */
-/* Function: getTodayDateInput */
-function getTodayDateInput(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-  }).format(new Date());
-}
-
 /* Function: formatTodayHeading */
 export function formatTodayHeading(): string {
   return new Intl.DateTimeFormat("en-IN", {
@@ -57,11 +61,9 @@ export function formatTodayHeading(): string {
   }).format(new Date());
 }
 
-/* Function: timeToMinutes */
-function timeToMinutes(value: string): number {
-  const [hours, minutes] = value.split(":").map(Number);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return 0;
-  return hours * 60 + minutes;
+/* Function: isDateTimeInPast */
+function isDateTimeInPast(dateTimeIso: string): boolean {
+  return new Date(dateTimeIso).getTime() < Date.now();
 }
 
 /* Function: formatStubTimePart */
@@ -204,9 +206,9 @@ export function BookedNextSection({
           {bookings.map((booking) => (
             <li
               key={booking.id}
-              className="flex items-stretch overflow-hidden rounded-xl border border-border"
+              className="flex items-stretch overflow-hidden rounded-xl border border-foreground/20"
             >
-              <div className="flex-1 bg-destructive px-4 py-3.5 text-white">
+              <div className="flex-1 bg-destructive px-4 py-3.5 text-white bg-linear-to-b from-[#E02A35] to-[#A81A24]">
                 <span className="block text-base lg:text-lg font-bold leading-snug">
                   {booking.guestName}
                 </span>
@@ -220,7 +222,7 @@ export function BookedNextSection({
                     ? booking.startTime.toISOString()
                     : String(booking.startTime)
                 }
-                className="flex w-24 sm:w-28 shrink-0 items-center justify-center border-l-2 border-dashed border-paper bg-paper-foreground px-2 py-3 text-center text-sm lg:text-base font-bold text-accent"
+                className="flex w-24 sm:w-28 shrink-0 items-center justify-center border-l-2 border-dashed border-foreground/60 bg-[#232323] px-2 py-3 text-center text-sm lg:text-base font-bold text-accent"
               >
                 {formatStubTimeRange(booking.startTime, booking.endTime)}
               </time>
@@ -279,7 +281,6 @@ export function WalkInBookingForm({
   const formHeadingId = useId();
   const guestNameId = useId();
   const guestPhoneId = useId();
-  const dateId = useId();
   const startTimeId = useId();
   const endTimeId = useId();
   const redeemCodeId = useId();
@@ -288,9 +289,9 @@ export function WalkInBookingForm({
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   // -placeholder-value
-  const [date, setDate] = useState<string>(() => getTodayDateInput());
+  const [date, setDate] = useState<string>(() => getIndiaDateKey());
   // -placeholder-value
-  const [startTime, setStartTime] = useState("16:00");
+  const [startTime, setStartTime] = useState("10:00");
   // -placeholder-value
   const [endTime, setEndTime] = useState("20:00");
   const [activeCategory, setActiveCategory] =
@@ -302,6 +303,15 @@ export function WalkInBookingForm({
     useState<WalkInPaymentMethod>("cash");
   const [redeemCode, setRedeemCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const operatingHours = getOperatingHours(date);
+  const startTimeSlots = createTimeSlots(
+    operatingHours.open,
+    operatingHours.close - 30,
+  );
+  const endTimeSlots = startTime
+    ? createTimeSlots(toMinutes(startTime) + 30, operatingHours.close)
+    : [];
 
   const visibleStations = devices
     .filter((device) => device.type === activeCategory)
@@ -320,9 +330,10 @@ export function WalkInBookingForm({
     );
 
   const selectedList = Object.values(selectedStations);
-  const startMinutes = timeToMinutes(startTime);
-  const endMinutes = timeToMinutes(endTime);
-  const durationHours = Math.max(0, (endMinutes - startMinutes) / 60);
+  const startMinutes = startTime ? toMinutes(startTime) : 0;
+  const endMinutes = endTime ? toMinutes(endTime) : 0;
+  const durationHours =
+    startTime && endTime ? Math.max(0, (endMinutes - startMinutes) / 60) : 0;
 
   const totalPlayers = selectedList.reduce(
     (sum, item) => sum + item.playersCount,
@@ -332,6 +343,41 @@ export function WalkInBookingForm({
     (sum, item) => sum + item.hourlyRate * item.playersCount * durationHours,
     0,
   );
+  const isFormReady =
+    guestName.trim().length > 0 &&
+    guestPhone.trim().length >= 10 &&
+    Boolean(date) &&
+    Boolean(startTime) &&
+    Boolean(endTime) &&
+    endMinutes > startMinutes &&
+    durationHours >= 0.5 &&
+    selectedList.length > 0 &&
+    totalPlayers >= 1 &&
+    Boolean(paymentMethod) &&
+    (paymentMethod !== "coupon_code" || redeemCode.trim().length > 0);
+
+  /* Function: handleDateChange */
+  function handleDateChange(nextDate: string) {
+    const hours = getOperatingHours(nextDate);
+    const currentStart = startTime ? toMinutes(startTime) : -1;
+
+    const nextStart =
+      currentStart >= hours.open && currentStart <= hours.close - 30
+        ? startTime
+        : minutesToTime(hours.open);
+
+    const nextStartMinutes = toMinutes(nextStart);
+    const currentEnd = endTime ? toMinutes(endTime) : -1;
+
+    const nextEnd =
+      currentEnd > nextStartMinutes && currentEnd <= hours.close
+        ? endTime
+        : minutesToTime(Math.min(nextStartMinutes + 60, hours.close));
+
+    setDate(nextDate);
+    setStartTime(nextStart);
+    setEndTime(nextEnd);
+  }
 
   /* Function: handleToggleStation */
   function handleToggleStation(station: {
@@ -396,11 +442,31 @@ export function WalkInBookingForm({
     event.preventDefault();
     if (isSubmitting) return;
 
-    if (selectedList.length === 0 || endMinutes <= startMinutes) {
+    if (!startTime || !endTime || endMinutes <= startMinutes) {
       toast.add({
         type: "error",
-        title: "Invalid selection",
-        description: "Pick at least one station and a valid time range.",
+        title: "Invalid time range",
+        description: "Pick a valid start and end time within operating hours.",
+      });
+      return;
+    }
+
+    const startDateTime = toIndiaDateTime(date, startTime);
+    const endDateTime = toIndiaDateTime(date, endTime);
+    if (isDateTimeInPast(startDateTime)) {
+      toast.add({
+        type: "error",
+        title: "Past time selected",
+        description: "You cannot create a booking for a time slot in the past.",
+      });
+      return;
+    }
+
+    if (selectedList.length === 0) {
+      toast.add({
+        type: "error",
+        title: "No station selected",
+        description: "Pick at least one station to create a booking.",
       });
       return;
     }
@@ -417,8 +483,8 @@ export function WalkInBookingForm({
     const payload: offlineBookingInput = {
       guestName: guestName.trim(),
       guestPhone: guestPhone.trim(),
-      startTime: `${date}T${startTime}:00+05:30`,
-      endTime: `${date}T${endTime}:00+05:30`,
+      startTime: startDateTime,
+      endTime: endDateTime,
       gameStations: selectedList.map((item) => ({
         stationId: item.stationId,
         playersCount: item.playersCount,
@@ -533,60 +599,106 @@ export function WalkInBookingForm({
       </div>
 
       {/* Section: Date & Time */}
-      <div className="grid grid-cols-2 sm:grid-cols-12 gap-3.5">
-        <div className="col-span-2 sm:col-span-6 grid gap-1.5">
-          <label
-            htmlFor={dateId}
-            className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
-          >
-            Date
-          </label>
-          <input
-            id={dateId}
-            name="date"
-            type="date"
-            required
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground scheme-light dark:scheme-dark focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
-          />
+      <div className="grid gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 items-end">
+          <div className="col-span-2 sm:col-span-1">
+            <DatePickerSimple
+              selectedDate={date}
+              onDateSelect={handleDateChange}
+            />
+          </div>
+
+          <div className="col-span-1 grid gap-2">
+            <label
+              htmlFor={startTimeId}
+              className="text-xs lg:text-sm font-bold uppercase tracking-wider text-paper-muted dark:text-muted-foreground"
+            >
+              Start time
+            </label>
+            <TimePicker
+              id={startTimeId}
+              ariaLabel="Start time"
+              selectedDate={date}
+              timeZone="Asia/Kolkata"
+              placeholder="Select start time"
+              options={startTimeSlots.map((slot) => slot.label)}
+              value={
+                startTimeSlots.find((slot) => slot.value === startTime)
+                  ?.label ?? ""
+              }
+              onChange={(label) => {
+                if (!label) {
+                  setStartTime("");
+                  setEndTime("");
+                  return;
+                }
+
+                const selected = startTimeSlots.find(
+                  (slot) => slot.label === label,
+                );
+                if (!selected) return;
+
+                const nextStart = selected.value;
+                const nextStartMinutes = toMinutes(nextStart);
+
+                setStartTime(nextStart);
+
+                if (
+                  !endTime ||
+                  toMinutes(endTime) <= nextStartMinutes ||
+                  toMinutes(endTime) > operatingHours.close
+                ) {
+                  setEndTime(
+                    minutesToTime(
+                      Math.min(nextStartMinutes + 60, operatingHours.close),
+                    ),
+                  );
+                }
+              }}
+            />
+          </div>
+
+          <div className="col-span-1 grid gap-2">
+            <label
+              htmlFor={endTimeId}
+              className="text-xs lg:text-sm font-bold uppercase tracking-wider text-paper-muted dark:text-muted-foreground"
+            >
+              End time
+            </label>
+            <TimePicker
+              id={endTimeId}
+              ariaLabel="End time"
+              selectedDate={date}
+              timeZone="Asia/Kolkata"
+              disabled={!startTime}
+              placeholder="Select end time"
+              options={endTimeSlots.map((slot) => slot.label)}
+              value={
+                endTimeSlots.find((slot) => slot.value === endTime)?.label ?? ""
+              }
+              onChange={(label) => {
+                if (!label) {
+                  setEndTime("");
+                  return;
+                }
+
+                const selected = endTimeSlots.find(
+                  (slot) => slot.label === label,
+                );
+                if (selected) {
+                  setEndTime(selected.value);
+                }
+              }}
+            />
+          </div>
         </div>
 
-        <div className="col-span-1 sm:col-span-3 grid gap-1.5">
-          <label
-            htmlFor={startTimeId}
-            className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
-          >
-            Start
-          </label>
-          <input
-            id={startTimeId}
-            name="startTime"
-            type="time"
-            required
-            value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-            className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground scheme-light dark:scheme-dark focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
-          />
-        </div>
-
-        <div className="col-span-1 sm:col-span-3 grid gap-1.5">
-          <label
-            htmlFor={endTimeId}
-            className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
-          >
-            End
-          </label>
-          <input
-            id={endTimeId}
-            name="endTime"
-            type="time"
-            required
-            value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
-            className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground scheme-light dark:scheme-dark focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
-          />
-        </div>
+        <p className="text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
+          {durationHours} hour{durationHours !== 1 ? "s" : ""} session · Open{" "}
+          {operatingHours.isWeekend
+            ? "9:00 AM - 10:00 PM on Saturdays and Sundays."
+            : "10:00 AM - 8:00 PM on weekdays."}
+        </p>
       </div>
 
       {/* Section: Device Category Tabs */}
@@ -760,10 +872,13 @@ export function WalkInBookingForm({
 
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="min-h-12 cursor-pointer rounded-xl bg-accent px-7 py-3.5 text-base lg:text-lg font-extrabold text-accent-foreground transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          disabled={!isFormReady || isSubmitting}
+          className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-7 py-3.5 text-base lg:text-lg font-extrabold text-accent-foreground transition-transform duration-100 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          {isSubmitting ? "Creating..." : "Create booking"}
+          {!isFormReady && !isSubmitting && (
+            <Lock className="size-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>{isSubmitting ? "Creating..." : "Create booking"}</span>
         </button>
       </div>
     </form>
