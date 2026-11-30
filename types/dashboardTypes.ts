@@ -1,0 +1,47 @@
+import { offlineBookingInput } from "@/lib/validations/bookingValidation";
+import { DeviceWithStations } from "@/types/deviceTypes";
+
+/* Section: Walk-In Booking Types */
+export type WalkInPaymentMethod = offlineBookingInput["paymentMethod"];
+
+export type DeviceCategoryTab = DeviceWithStations["type"];
+
+export interface WalkInSelectedStation {
+  stationId: string;
+  stationLabel: string;
+  hourlyRate: number;
+  maxPlayers: number;
+  playersCount: number;
+}
+
+export interface WalkInSubmitResult {
+  success: boolean;
+  message?: string;
+}
+
+/* Section: Admin Dashboard Data Types */
+export interface UpcomingBookingItem {
+  id: string;
+  guestName: string;
+  stationLabels: string[];
+  startTime: string | Date;
+  endTime: string | Date;
+}
+
+export interface AdminQuickLinkItem {
+  id: "devices" | "snacks" | "games";
+  title: string;
+  description: string;
+  href: string;
+}
+
+/* Section: Component Props */
+export interface AdminDashboardProps {
+  upcomingBookings?: UpcomingBookingItem[];
+  devices?: DeviceWithStations[];
+  scanHref?: string;
+  quickLinks?: AdminQuickLinkItem[];
+  onCreateWalkInBooking?: (
+    input: offlineBookingInput,
+  ) => Promise<WalkInSubmitResult>;
+}
