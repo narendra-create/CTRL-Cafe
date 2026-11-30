@@ -119,7 +119,7 @@
 - [x] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
 - [ ] Set totalAmount to orignal price and paidamount to final price when booking
 - [x] Make admin dashboard ui
-- [ ] Test the scan ticket feature in desktop
+- [x] Test the scan ticket feature in desktop
 - [ ] Make user Dashboard(home) page
 - [x] Remove +91 from phone input since phone input only takes 10 digit not 12
 - [ ] Gray out booked stations in admin dashboard to avoid any conflict
