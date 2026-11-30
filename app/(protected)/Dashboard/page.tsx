@@ -1,6 +1,26 @@
-<div>
-  ye Protected folder hai yaha ese page rahenege jiske liye login jaruri hai
-  jaise seat booking page, history page, points page, profile edit page,
-  dashboard page, admin page admin ke liye or customer page customer ke liye
-  new or design mai krungi 
-</div>;
+import { redirect } from "next/navigation";
+import AdminDashboard from "@/app/(protected)/Dashboard/_components/AdminDashboard";
+import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard";
+import { createClient } from "@/lib/supabase/serverClient";
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const claims = await supabase.auth.getClaims();
+  if (!claims.data) {
+    return redirect("/auth/login");
+  }
+  const user = claims.data.claims;
+
+  if (!user.app_metadata) {
+    return <div>Please Log in again or contact admin</div>;
+  }
+
+  if (user.app_metadata && user.app_metadata.account_type === "admin") {
+    return <AdminDashboard />;
+  }
+
+  if (user.app_metadata && user.app_metadata.account_type === "user") {
+    return <UserDashboard />;
+  }
+  redirect("/auth/register");
+}
