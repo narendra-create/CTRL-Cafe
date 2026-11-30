@@ -46,22 +46,22 @@ const DEFAULT_QUICK_LINKS: AdminQuickLinkItem[] = [
 const DEFAULT_UPCOMING_BOOKINGS: UpcomingBookingItem[] = [
   {
     id: "mock-booking-1",
-    guestName: "Rohan Sahu",
-    stationLabels: ["PS5 Station 1", "PS5 Station 2"],
+    name: "Rohan Sahu",
+    bookedStations: ["PS5 Station 1", "PS5 Station 2"],
     startTime: "2026-11-30T16:00:00+05:30",
     endTime: "2026-11-30T18:00:00+05:30",
   },
   {
     id: "mock-booking-2",
-    guestName: "Ananya Tiwari",
-    stationLabels: ["VR #1"],
+    name: "Ananya Tiwari",
+    bookedStations: ["VR #1"],
     startTime: "2026-11-30T17:00:00+05:30",
     endTime: "2026-11-30T20:00:00+05:30",
   },
   {
     id: "mock-booking-3",
-    guestName: "Kunal Verma",
-    stationLabels: ["PC #1", "PC #2", "PC #3"],
+    name: "Kunal Verma",
+    bookedStations: ["PC #1", "PC #2", "PC #3"],
     startTime: "2026-11-30T18:00:00+05:30",
     endTime: "2026-11-30T20:00:00+05:30",
   },
@@ -228,8 +228,7 @@ const DEFAULT_DEVICES: DeviceWithStations[] = [
 /* Section: Main Component */
 /* Function: AdminDashboard */
 export default function AdminDashboard({
-  // -placeholder-value
-  upcomingBookings = DEFAULT_UPCOMING_BOOKINGS,
+  upcomingBookings = [],
   // -placeholder-value
   devices = DEFAULT_DEVICES,
   // -placeholder-value

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import AdminDashboard from "@/app/(protected)/Dashboard/_components/AdminDashboard";
 import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard";
 import { createClient } from "@/lib/supabase/serverClient";
+import { getUpcomingBookingsAdmin } from "@/lib/controllers/bookingController";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -16,7 +17,9 @@ export default async function DashboardPage() {
   }
 
   if (user.app_metadata && user.app_metadata.account_type === "admin") {
-    return <AdminDashboard />;
+    const result = await getUpcomingBookingsAdmin();
+    const upcomingBookings = result.data ?? [];
+    return <AdminDashboard upcomingBookings={upcomingBookings} />;
   }
 
   if (user.app_metadata && user.app_metadata.account_type === "user") {
