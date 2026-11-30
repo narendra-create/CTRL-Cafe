@@ -10,7 +10,7 @@ import { formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/uti
 import { BookingDetailsResponse } from "@/types/bookingTypes";
 import { addPoints, redeemPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
-import z from "zod";
+import z, { string } from "zod";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -1232,4 +1232,75 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
             message: "Something went wrong while creating walk-in booking."
         }
     }
-}
+};
+
+// Admin only
+export const getUpcomingBookingsAdmin = async (): Promise<{
+    success: boolean;
+    message?: string;
+    data?: Array<{
+        name: string,
+        startTime: Date,
+        endTime: Date,
+        bookedStations: string[]
+    }>
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const now = new Date();
+        const foundBookings = await db.select({
+            guestName: bookings.guestName,
+            bookingMethod: bookings.bookingSource,
+            userName: profiles.fullName ?? "Anonymous",
+
+            startTime: bookings.startTime,
+            endTime: bookings.endTime,
+
+            bookedStations: sql<string[] | null>`
+                array_agg(${gameStations.stationLabel})
+                FILTER (WHERE ${gameStations.id} IS NOT NULL)
+                `
+        })
+            .from(bookings)
+            .innerJoin(bookingStations, eq(bookings.id, bookingStations.bookingId))
+            .leftJoin(gameStations, eq(bookingStations.gameStationId, gameStations.id))
+            .leftJoin(profiles, eq(bookings.userId, profiles.id))
+            .where(and(
+                eq(bookings.bookingStatus, "confirmed"),
+                gte(bookings.startTime, now)
+            ))
+            .groupBy(
+                bookings.id,
+                bookings.guestName,
+                bookings.bookingSource,
+                profiles.fullName,
+                bookings.startTime,
+                bookings.endTime
+            )
+            .orderBy(asc(bookings.startTime))
+            .limit(3);
+
+        const responseObject = foundBookings.map((b) => {
+            const name = b.bookingMethod === "online" ? b.userName : b.guestName;
+            return {
+                name: name ?? "Anonymous",
+                startTime: b.startTime,
+                endTime: b.endTime,
+                bookedStations: b.bookedStations ? b.bookedStations : []
+            }
+        });
+
+        return {
+            success: true,
+            data: responseObject
+        }
+    }
+    catch (err) {
+        console.error("[getUpcomingBookings]: ", err);
+        return {
+            success: false,
+            message: "Something Went wrong"
+        }
+    }
+};
