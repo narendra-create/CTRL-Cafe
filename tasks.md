@@ -115,6 +115,10 @@
 - [x] show success page without opening razorpay when redeemCode covers total amount fully
 - [x] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
 - [ ] Set totalAmount to orignal price and paidamount to final price when booking
+- [x] Make admin dashboard ui
+- [ ] Wireup admin dashboard with essential functions and real data
+- [ ] Test the scan ticket feature in desktop
+- [ ] Make user Dashboard(home) page
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
