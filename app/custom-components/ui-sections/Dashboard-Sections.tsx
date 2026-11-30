@@ -210,10 +210,10 @@ export function BookedNextSection({
             >
               <div className="flex-1 bg-destructive px-4 py-3.5 text-white bg-linear-to-b from-[#E02A35] to-[#A81A24]">
                 <span className="block text-base lg:text-lg font-bold leading-snug">
-                  {booking.guestName}
+                  {booking.name}
                 </span>
                 <span className="mt-0.5 block text-sm lg:text-base font-medium text-white">
-                  {booking.stationLabels.join(", ")}
+                  {booking.bookedStations.join(", ")}
                 </span>
               </div>
               <time
@@ -590,7 +590,7 @@ export function WalkInBookingForm({
             minLength={10}
             inputMode="tel"
             autoComplete="tel"
-            placeholder="+91 9876543210"
+            placeholder="Enter 10 Digit number"
             value={guestPhone}
             onChange={(event) => setGuestPhone(event.target.value)}
             className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
