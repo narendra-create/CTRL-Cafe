@@ -22,8 +22,8 @@ export interface WalkInSubmitResult {
 /* Section: Admin Dashboard Data Types */
 export interface UpcomingBookingItem {
   id: string;
-  guestName: string;
-  stationLabels: string[];
+  name: string;
+  bookedStations: string[];
   startTime: string | Date;
   endTime: string | Date;
 }
