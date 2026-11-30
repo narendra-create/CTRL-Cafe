@@ -52,7 +52,9 @@
 - [x] Make controller functions for admin to register walk in bookings
 - [x] Wire up redeemRewards in book page
 - [ ] Update BookingTypes
-- [ ] Wireup admin dashboard with essential functions and real data
+- [x] Wireup admin dashboard with essential functions and real data
+- [ ] make upcoming bookings function strict by allowing only today's bookings or 12 hours
+- [ ] add a option to enter paid amount in offline bookings for better logging
 
 ## Importent on 09/11/2026
 
@@ -119,6 +121,8 @@
 - [x] Make admin dashboard ui
 - [ ] Test the scan ticket feature in desktop
 - [ ] Make user Dashboard(home) page
+- [x] Remove +91 from phone input since phone input only takes 10 digit not 12
+- [ ] Gray out booked stations in admin dashboard to avoid any conflict
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
