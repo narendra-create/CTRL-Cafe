@@ -82,9 +82,9 @@ const TestPage = () => {
             razorpayOrderId: "dfadfjkl2233a8a8d849a",
           }}
         />
-      </div>
-      <QrCodeScanner /> */}
-      <RewardsClient />
+      </div> */}
+      <QrCodeScanner />
+      {/* <RewardsClient /> */}
     </main>
   );
 };
