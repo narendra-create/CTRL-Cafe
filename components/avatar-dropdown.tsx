@@ -46,7 +46,7 @@ export function AvatarDropdown(props: Props) {
       />
       <DropdownMenuContent className="w-32">
         <DropdownMenuGroup>
-          <Link href={"/dashboard"}>
+          <Link href={"/Dashboard"}>
             <DropdownMenuItem>Dashboard</DropdownMenuItem>
           </Link>
           <Link href={"/bookings"}>
