@@ -1239,6 +1239,7 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
     success: boolean;
     message?: string;
     data?: Array<{
+        id: string,
         name: string,
         startTime: Date,
         endTime: Date,
@@ -1250,6 +1251,7 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
         if (authError) return authError;
         const now = new Date();
         const foundBookings = await db.select({
+            id: bookings.id,
             guestName: bookings.guestName,
             bookingMethod: bookings.bookingSource,
             userName: profiles.fullName ?? "Anonymous",
@@ -1284,6 +1286,7 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
         const responseObject = foundBookings.map((b) => {
             const name = b.bookingMethod === "online" ? b.userName : b.guestName;
             return {
+                id: b.id,
                 name: name ?? "Anonymous",
                 startTime: b.startTime,
                 endTime: b.endTime,
