@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import type { IDetectedBarcode } from "@yudiel/react-qr-scanner";
+import { type IDetectedBarcode, useDevices } from "@yudiel/react-qr-scanner";
 import {
   QrCode,
   CheckCircle,
@@ -152,6 +152,9 @@ export default function QrCodeScanner() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualId, setManualId] = useState("");
 
+  const devices = useDevices();
+  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+
   /* Section: Verification Handler */
   async function checkTicket(bookingId: string) {
     const trimmedId = bookingId.trim();
@@ -254,7 +257,19 @@ export default function QrCodeScanner() {
                   onError={handleError}
                   paused={paused}
                   formats={["qr_code"]}
-                  constraints={{ facingMode: "environment" }}
+                  constraints={
+                    selectedDeviceId
+                      ? {
+                          deviceId: { exact: selectedDeviceId },
+                          width: { ideal: 1280 },
+                          height: { ideal: 720 },
+                        }
+                      : {
+                          facingMode: { ideal: "environment" },
+                          width: { ideal: 1280 },
+                          height: { ideal: 720 },
+                        }
+                  }
                   components={{ torch: true, zoom: false, finder: false }}
                   styles={{
                     container: { width: "100%", height: "100%" },
@@ -292,6 +307,32 @@ export default function QrCodeScanner() {
 
             {/* Section: Camera Controls */}
             <div className="p-4 md:p-5 flex flex-col gap-4 border-t border-border">
+              {devices.length > 1 && (
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="camera-select"
+                    className="text-xs font-bold text-muted-foreground"
+                  >
+                    Camera
+                  </label>
+                  <select
+                    id="camera-select"
+                    value={selectedDeviceId}
+                    onChange={(e) => setSelectedDeviceId(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                  >
+                    <option value="">Default camera</option>
+                    {devices.map((device, index) => (
+                      <option
+                        key={device.deviceId || index}
+                        value={device.deviceId}
+                      >
+                        {device.label || `Camera ${index + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="flex items-center gap-3">
                 {!isActive ? (
                   <button
