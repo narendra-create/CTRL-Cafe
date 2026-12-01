@@ -10,6 +10,7 @@ import { getDevices } from "@/lib/controllers/deviceController";
 import { AdminQuickLinkItem } from "@/types/dashboardTypes";
 import { offlineBookingInput } from "@/lib/validations/bookingValidation";
 import { toast } from "@/components/ui/toast";
+import { checkRedeemCode } from "@/lib/actions/rewardActions";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -47,6 +48,19 @@ export default async function DashboardPage() {
         href: "/admin/manage/games",
       },
     ];
+    const handleCheckRedeemCode = async (code: string) => {
+      "use server";
+      const result = await checkRedeemCode(code);
+      return result;
+    };
+    const handleCheckSlots = async (
+      startTime: Date | string,
+      endTime?: Date | string,
+    ) => {
+      "use server";
+      const result = await getDevices({ startTime, endTime });
+      return result;
+    };
     return (
       <AdminDashboard
         upcomingBookings={upcomingBookings}
@@ -54,6 +68,8 @@ export default async function DashboardPage() {
         quickLinks={QuickLinks}
         scanHref="/admin/ScanTicket"
         onCreateWalkInBooking={createWalkInBooking}
+        onCheckRedeemCode={handleCheckRedeemCode}
+        onCheckSlots={handleCheckSlots}
       />
     );
   }

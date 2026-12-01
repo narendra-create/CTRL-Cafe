@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
+  CheckCircle2,
   CupSoda,
   Gamepad2,
   Lock,
   Minus,
   Monitor,
   Plus,
+  RotateCw,
   ScanLine,
 } from "lucide-react";
 import { DatePickerSimple } from "@/components/Date-Picker";
@@ -29,6 +32,8 @@ import {
 import { DeviceWithStations } from "@/types/deviceTypes";
 import {
   AdminQuickLinkItem,
+  CheckRedeemCodeResult,
+  CheckSlotsResult,
   DeviceCategoryTab,
   UpcomingBookingItem,
   WalkInPaymentMethod,
@@ -67,7 +72,10 @@ function isDateTimeInPast(dateTimeIso: string): boolean {
 }
 
 /* Function: formatStubTimePart */
-function formatStubTimePart(value: string | Date, includePeriod: boolean): string {
+function formatStubTimePart(
+  value: string | Date,
+  includePeriod: boolean,
+): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
 
@@ -272,38 +280,63 @@ export function ManagementLinksGrid({
 export function WalkInBookingForm({
   devices,
   onCreateWalkInBooking,
+  onOfflineBooking,
+  onCheckRedeemCode,
+  onCheckSlots,
 }: {
   devices: DeviceWithStations[];
   onCreateWalkInBooking?: (
     input: offlineBookingInput,
   ) => Promise<WalkInSubmitResult>;
+  onOfflineBooking?: (
+    input: offlineBookingInput,
+  ) => Promise<WalkInSubmitResult>;
+  onCheckRedeemCode?: (code: string) => Promise<CheckRedeemCodeResult>;
+  onCheckSlots?: (
+    startTime: string | Date,
+    endTime?: string | Date,
+  ) => Promise<CheckSlotsResult>;
 }) {
   const formHeadingId = useId();
   const guestNameId = useId();
   const guestPhoneId = useId();
   const startTimeId = useId();
   const endTimeId = useId();
+  const paidAmountId = useId();
+  const paidAmountHelpId = useId();
   const redeemCodeId = useId();
+  const redeemErrorId = `${redeemCodeId}-error`;
   const metaStatusId = useId();
+  const redeemInputRef = useRef<HTMLInputElement>(null);
 
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
-  // -placeholder-value
+  const [paidAmountInput, setPaidAmountInput] = useState("");
   const [date, setDate] = useState<string>(() => getIndiaDateKey());
-  // -placeholder-value
   const [startTime, setStartTime] = useState("10:00");
-  // -placeholder-value
   const [endTime, setEndTime] = useState("20:00");
   const [activeCategory, setActiveCategory] =
     useState<DeviceCategoryTab>("console");
+  const [refreshedDevices, setRefreshedDevices] = useState<
+    DeviceWithStations[] | null
+  >(null);
+  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
+  const [deviceFetchError, setDeviceFetchError] = useState<string | null>(null);
   const [selectedStations, setSelectedStations] = useState<
     Record<string, WalkInSelectedStation>
   >({});
   const [paymentMethod, setPaymentMethod] =
     useState<WalkInPaymentMethod>("cash");
   const [redeemCode, setRedeemCode] = useState("");
+  const [isRedeemLocked, setIsRedeemLocked] = useState(false);
+  const [checkingCode, setCheckingCode] = useState(false);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
+  const [redeemPoints, setRedeemPoints] = useState<string | number | null>(
+    null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const deviceList = refreshedDevices ?? devices;
   const operatingHours = getOperatingHours(date);
   const startTimeSlots = createTimeSlots(
     operatingHours.open,
@@ -313,7 +346,7 @@ export function WalkInBookingForm({
     ? createTimeSlots(toMinutes(startTime) + 30, operatingHours.close)
     : [];
 
-  const visibleStations = devices
+  const visibleStations = deviceList
     .filter((device) => device.type === activeCategory)
     .flatMap((device) =>
       device.game_stations.map((station) => ({
@@ -343,9 +376,27 @@ export function WalkInBookingForm({
     (sum, item) => sum + item.hourlyRate * item.playersCount * durationHours,
     0,
   );
+  const trimmedPaidAmount = paidAmountInput.trim();
+  const parsedPaidAmount =
+    trimmedPaidAmount !== "" ? Number(trimmedPaidAmount) : null;
+  const hasValidCustomPaidAmount =
+    parsedPaidAmount !== null &&
+    Number.isFinite(parsedPaidAmount) &&
+    parsedPaidAmount > 0;
+  const isPaidAmountValid =
+    trimmedPaidAmount === "" || hasValidCustomPaidAmount;
+  const isRedeemCodeValid =
+    redeemCode.trim().length > 0 && isRedeemLocked && redeemError === null;
+  const redeemValue = isRedeemCodeValid ? Number(redeemPoints ?? 0) : 0;
+  const appliedDiscount = Math.min(redeemValue, totalAmount);
+  const discountedTotalAmount = Math.max(0, totalAmount - appliedDiscount);
+  const finalPaidAmount = hasValidCustomPaidAmount
+    ? parsedPaidAmount
+    : discountedTotalAmount;
+
   const isFormReady =
     guestName.trim().length > 0 &&
-    guestPhone.trim().length >= 10 &&
+    guestPhone.length === 10 &&
     Boolean(date) &&
     Boolean(startTime) &&
     Boolean(endTime) &&
@@ -353,8 +404,67 @@ export function WalkInBookingForm({
     durationHours >= 0.5 &&
     selectedList.length > 0 &&
     totalPlayers >= 1 &&
+    isPaidAmountValid &&
     Boolean(paymentMethod) &&
-    (paymentMethod !== "coupon_code" || redeemCode.trim().length > 0);
+    (paymentMethod !== "coupon_code" || isRedeemCodeValid);
+
+  /* Function: handleCheckSlots */
+  async function handleCheckSlots() {
+    if (!startTime || !endTime || endMinutes <= startMinutes) {
+      toast.add({
+        type: "error",
+        title: "Invalid time range",
+        description: "Pick a valid start and end time before refreshing slots.",
+      });
+      return;
+    }
+
+    if (!onCheckSlots) {
+      toast.add({
+        type: "info",
+        title: "Slots refreshed (demo)",
+        description: "Connect onCheckSlots to check live station availability.",
+      });
+      return;
+    }
+
+    setIsLoadingDevices(true);
+    setDeviceFetchError(null);
+    try {
+      const checkStartTime = toIndiaDateTime(date, startTime);
+      const checkEndTime = toIndiaDateTime(date, endTime);
+      const result = await onCheckSlots(checkStartTime, checkEndTime);
+      if (result.error) {
+        setDeviceFetchError(result.error);
+        return;
+      }
+
+      const nextDevices = result.data ?? [];
+      setRefreshedDevices(nextDevices);
+
+      const availableIds = new Set(
+        nextDevices.flatMap((device) =>
+          device.game_stations
+            .filter((station) => station.isActive && !station.isBooked)
+            .map((station) => station.id),
+        ),
+      );
+
+      setSelectedStations((prev) => {
+        const next: Record<string, WalkInSelectedStation> = {};
+        for (const [id, item] of Object.entries(prev)) {
+          if (availableIds.has(id)) {
+            next[id] = item;
+          }
+        }
+        return next;
+      });
+    } catch {
+      setDeviceFetchError("Could not connect to server. Please try again.");
+    } finally {
+      setIsLoadingDevices(false);
+    }
+  }
 
   /* Function: handleDateChange */
   function handleDateChange(nextDate: string) {
@@ -437,6 +547,54 @@ export function WalkInBookingForm({
     });
   }
 
+  /* Function: handleCheckRedeemCode */
+  async function handleCheckRedeemCode() {
+    if (isRedeemLocked || checkingCode) return;
+
+    const trimmedCode = redeemCode.trim();
+    if (!trimmedCode) {
+      setRedeemError("Please enter a redeem code");
+      redeemInputRef.current?.focus();
+      return;
+    }
+
+    if (onCheckRedeemCode) {
+      setCheckingCode(true);
+      try {
+        const result = await onCheckRedeemCode(trimmedCode);
+        if (!result.success) {
+          setRedeemError(result.message ?? "Invalid redeem code");
+          redeemInputRef.current?.focus();
+          return;
+        }
+        setRedeemPoints(result.currentPoints ?? 0);
+      } catch {
+        setRedeemError("Something went wrong while checking redeem code");
+        redeemInputRef.current?.focus();
+        return;
+      } finally {
+        setCheckingCode(false);
+      }
+    } else {
+      setRedeemError("Unable To check - Server Error");
+    }
+
+    setRedeemCode(trimmedCode.toUpperCase());
+    setRedeemError(null);
+    setIsRedeemLocked(true);
+  }
+
+  /* Function: handleChangeRedeemCode */
+  function handleChangeRedeemCode() {
+    setRedeemCode("");
+    setIsRedeemLocked(false);
+    setRedeemError(null);
+    setRedeemPoints(null);
+    requestAnimationFrame(() => {
+      redeemInputRef.current?.focus();
+    });
+  }
+
   /* Function: handleSubmit */
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -471,18 +629,27 @@ export function WalkInBookingForm({
       return;
     }
 
-    if (paymentMethod === "coupon_code" && !redeemCode.trim()) {
+    if (!isPaidAmountValid) {
+      toast.add({
+        type: "error",
+        title: "Invalid paid amount",
+        description: "Paid amount must be greater than 0.",
+      });
+      return;
+    }
+
+    if (paymentMethod === "coupon_code" && !isRedeemCodeValid) {
       toast.add({
         type: "error",
         title: "Redeem code required",
-        description: "Enter a redeem code for coupon payment.",
+        description: "Verify a valid redeem code before booking.",
       });
       return;
     }
 
     const payload: offlineBookingInput = {
       guestName: guestName.trim(),
-      guestPhone: guestPhone.trim(),
+      guestPhone,
       startTime: startDateTime,
       endTime: endDateTime,
       gameStations: selectedList.map((item) => ({
@@ -491,7 +658,10 @@ export function WalkInBookingForm({
       })),
       playersCount: totalPlayers,
       paymentMethod,
-      redeemCode: redeemCode.trim() ? redeemCode.trim() : undefined,
+      paidAmount: Number(finalPaidAmount.toFixed(2)),
+      redeemCode: isRedeemCodeValid
+        ? redeemCode.trim().toUpperCase()
+        : undefined,
     };
 
     const parsed = offlineBookingSchema.safeParse(payload);
@@ -505,10 +675,12 @@ export function WalkInBookingForm({
       return;
     }
 
+    const submitBooking = onOfflineBooking ?? onCreateWalkInBooking;
+
     setIsSubmitting(true);
     try {
-      if (onCreateWalkInBooking) {
-        const result = await onCreateWalkInBooking(parsed.data);
+      if (submitBooking) {
+        const result = await submitBooking(parsed.data);
         if (!result.success) {
           toast.add({
             type: "error",
@@ -527,14 +699,18 @@ export function WalkInBookingForm({
         toast.add({
           type: "success",
           title: "Booking created (demo)",
-          description: `${parsed.data.guestName} · ${selectedList.length} station(s), ₹${Math.round(totalAmount)}`,
+          description: `${parsed.data.guestName} · ${selectedList.length} station(s), ₹${Math.round(finalPaidAmount)}`,
         });
       }
 
       setGuestName("");
       setGuestPhone("");
+      setPaidAmountInput("");
       setSelectedStations({});
       setRedeemCode("");
+      setIsRedeemLocked(false);
+      setRedeemError(null);
+      setRedeemPoints(null);
     } finally {
       setIsSubmitting(false);
     }
@@ -554,8 +730,8 @@ export function WalkInBookingForm({
       </h2>
 
       {/* Section: Guest Details */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+        <div className="sm:col-span-8 grid gap-1.5">
           <label
             htmlFor={guestNameId}
             className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
@@ -575,7 +751,7 @@ export function WalkInBookingForm({
           />
         </div>
 
-        <div className="grid gap-1.5">
+        <div className="sm:col-span-4 grid gap-1.5">
           <label
             htmlFor={guestPhoneId}
             className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
@@ -588,11 +764,15 @@ export function WalkInBookingForm({
             type="tel"
             required
             minLength={10}
-            inputMode="tel"
-            autoComplete="tel"
+            maxLength={10}
+            pattern="[0-9]{10}"
+            inputMode="numeric"
+            autoComplete="tel-national"
             placeholder="Enter 10 Digit number"
             value={guestPhone}
-            onChange={(event) => setGuestPhone(event.target.value)}
+            onChange={(event) =>
+              setGuestPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
+            }
             className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
           />
         </div>
@@ -693,12 +873,32 @@ export function WalkInBookingForm({
           </div>
         </div>
 
-        <p className="text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
-          {durationHours} hour{durationHours !== 1 ? "s" : ""} session · Open{" "}
-          {operatingHours.isWeekend
-            ? "9:00 AM - 10:00 PM on Saturdays and Sundays."
-            : "10:00 AM - 8:00 PM on weekdays."}
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p className="text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
+            {durationHours} hour{durationHours !== 1 ? "s" : ""} session · Open{" "}
+            {operatingHours.isWeekend
+              ? "9:00 AM - 10:00 PM on Saturdays and Sundays."
+              : "10:00 AM - 8:00 PM on weekdays."}
+          </p>
+
+          <button
+            type="button"
+            disabled={
+              isLoadingDevices ||
+              !startTime ||
+              !endTime ||
+              endMinutes <= startMinutes
+            }
+            onClick={handleCheckSlots}
+            className="inline-flex min-h-10 w-full sm:w-auto shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm lg:text-base font-bold text-accent-foreground transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-muted disabled:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <RotateCw
+              className={`size-4 shrink-0 ${isLoadingDevices ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{isLoadingDevices ? "Refreshing..." : "Refresh slots"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Section: Device Category Tabs */}
@@ -724,85 +924,124 @@ export function WalkInBookingForm({
       </div>
 
       {/* Section: Stations Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        {visibleStations.length === 0 ? (
-          <p className="col-span-full rounded-xl border border-border bg-background p-4 text-sm lg:text-base font-medium text-muted-foreground">
-            No stations found for this category.
+      {isLoadingDevices ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-background p-10 text-center">
+          <RotateCw
+            className="size-6 animate-spin text-accent"
+            aria-hidden="true"
+          />
+          <p className="text-sm lg:text-base font-semibold text-muted-foreground">
+            Checking available devices &amp; stations...
           </p>
-        ) : (
-          visibleStations.map((station) => {
-            const selected = selectedStations[station.stationId];
-            const isSelected = Boolean(selected);
-            const isUnavailable = station.isBooked || !station.isActive;
+        </div>
+      ) : deviceFetchError ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive bg-background p-6 text-center"
+        >
+          <AlertCircle className="size-7 text-destructive" aria-hidden="true" />
+          <div>
+            <h3 className="text-base lg:text-lg font-bold text-foreground">
+              Unable to load devices
+            </h3>
+            <p className="mt-1 text-xs lg:text-sm text-muted-foreground">
+              {deviceFetchError}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCheckSlots}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted px-4 py-2 text-sm font-bold text-foreground hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <RotateCw className="size-4" aria-hidden="true" />
+            <span>Try Again</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:min-h-24 max-h-88 overflow-y-auto scrollbar-thumb-accent">
+          {visibleStations.length === 0 ? (
+            <p className="col-span-full rounded-xl border border-border bg-background p-4 text-sm lg:text-base font-medium text-muted-foreground">
+              No stations found for this category.
+            </p>
+          ) : (
+            visibleStations.map((station) => {
+              const selected = selectedStations[station.stationId];
+              const isSelected = Boolean(selected);
+              const isUnavailable = station.isBooked || !station.isActive;
 
-            return (
-              <div
-                key={station.stationId}
-                role={isUnavailable ? undefined : "button"}
-                tabIndex={isUnavailable ? undefined : 0}
-                aria-pressed={isUnavailable ? undefined : isSelected}
-                aria-disabled={isUnavailable || undefined}
-                onClick={() => handleToggleStation(station)}
-                onKeyDown={(event) => {
-                  if (isUnavailable) return;
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    handleToggleStation(station);
-                  }
-                }}
-                className={`flex min-h-24 flex-col justify-between gap-2 rounded-xl p-3.5 transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  isUnavailable
-                    ? "cursor-not-allowed border border-border bg-muted text-muted-foreground"
-                    : isSelected
-                      ? "cursor-pointer border-2 border-accent bg-paper-track text-paper-foreground dark:bg-background dark:text-foreground"
-                      : "cursor-pointer border border-border bg-background text-foreground hover:border-accent"
-                }`}
-              >
-                <div>
-                  <span className="block text-base lg:text-lg font-bold leading-snug">
-                    {station.stationLabel}
-                  </span>
-                  <span className="mt-0.5 block text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
-                    {station.isBooked
-                      ? "Booked for this slot"
-                      : !station.isActive
-                        ? "Under maintenance"
-                        : `Up to ${station.maxPlayers} players, ₹${station.hourlyRate}/hr each`}
-                  </span>
-                </div>
-
-                {selected && !isUnavailable && (
-                  <div
-                    onClick={(event) => event.stopPropagation()}
-                    className="mt-1 flex items-center justify-between rounded-xl border border-border bg-paper dark:bg-muted p-1.5 font-semibold"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`Decrease players for ${station.stationLabel}`}
-                      onClick={() => handleAdjustPlayers(station.stationId, -1)}
-                      className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      <Minus className="size-4" strokeWidth={2.5} />
-                    </button>
-                    <span className="px-2 text-sm lg:text-base font-bold">
-                      {selected.playersCount} player
-                      {selected.playersCount > 1 ? "s" : ""}
+              return (
+                <div
+                  key={station.stationId}
+                  role={isUnavailable ? undefined : "button"}
+                  tabIndex={isUnavailable ? undefined : 0}
+                  aria-pressed={isUnavailable ? undefined : isSelected}
+                  aria-disabled={isUnavailable || undefined}
+                  onClick={() => handleToggleStation(station)}
+                  onKeyDown={(event) => {
+                    if (isUnavailable) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      handleToggleStation(station);
+                    }
+                  }}
+                  className={`flex min-h-15 ${isSelected && !isUnavailable && "min-h-38 md:min-h-24"} md:min-h-24 flex-col justify-between gap-2 rounded-xl p-3.5 transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    isUnavailable
+                      ? "cursor-not-allowed border border-border bg-muted text-muted-foreground"
+                      : isSelected
+                        ? "cursor-pointer border-2 border-accent bg-paper-track text-paper-foreground dark:bg-background dark:text-foreground"
+                        : "cursor-pointer border border-border bg-background text-foreground hover:border-accent"
+                  }`}
+                >
+                  <div>
+                    <span className="block text-base lg:text-lg font-bold leading-snug">
+                      {station.stationLabel}
                     </span>
-                    <button
-                      type="button"
-                      aria-label={`Increase players for ${station.stationLabel}`}
-                      onClick={() => handleAdjustPlayers(station.stationId, 1)}
-                      className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      <Plus className="size-4" strokeWidth={2.5} />
-                    </button>
+                    <span className="mt-0.5 block text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
+                      {station.isBooked
+                        ? "Booked for this slot"
+                        : !station.isActive
+                          ? "Under maintenance"
+                          : `Up to ${station.maxPlayers} players, ₹${station.hourlyRate}/hr each`}
+                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+
+                  {selected && !isUnavailable && (
+                    <div
+                      onClick={(event) => event.stopPropagation()}
+                      className="mt-1 flex items-center justify-between rounded-xl border border-border bg-paper dark:bg-muted p-1.5 font-semibold"
+                    >
+                      <button
+                        type="button"
+                        aria-label={`Decrease players for ${station.stationLabel}`}
+                        onClick={() =>
+                          handleAdjustPlayers(station.stationId, -1)
+                        }
+                        className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <Minus className="size-4" strokeWidth={2.5} />
+                      </button>
+                      <span className="px-2 text-sm lg:text-base font-bold">
+                        {selected.playersCount} player
+                        {selected.playersCount > 1 ? "s" : ""}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase players for ${station.stationLabel}`}
+                        onClick={() =>
+                          handleAdjustPlayers(station.stationId, 1)
+                        }
+                        className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <Plus className="size-4" strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
 
       {/* Section: Payment Method */}
       <div className="grid gap-2">
@@ -831,27 +1070,136 @@ export function WalkInBookingForm({
         </div>
       </div>
 
-      {/* Section: Redeem Code */}
-      <div className="grid gap-1.5">
-        <label
-          htmlFor={redeemCodeId}
-          className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
-        >
-          Redeem code (required for coupon payment)
-        </label>
-        <input
-          id={redeemCodeId}
-          name="redeemCode"
-          type="text"
-          autoCorrect="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          required={paymentMethod === "coupon_code"}
-          placeholder="Enter redeem code"
-          value={redeemCode}
-          onChange={(event) => setRedeemCode(event.target.value)}
-          className="min-h-12 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
-        />
+      {/* Section: Redeem Code & Paid Amount */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-6 grid gap-3">
+          <label
+            htmlFor={redeemCodeId}
+            className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
+          >
+            Redeem code (required for coupon)
+          </label>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative min-w-0 flex-1">
+              <input
+                ref={redeemInputRef}
+                id={redeemCodeId}
+                name="redeemCode"
+                type="text"
+                maxLength={16}
+                value={redeemCode.toUpperCase()}
+                onChange={(event) => {
+                  if (isRedeemLocked) return;
+                  setRedeemCode(event.target.value);
+                  if (redeemError) setRedeemError(null);
+                }}
+                readOnly={isRedeemLocked}
+                aria-readonly={isRedeemLocked}
+                aria-invalid={redeemError ? "true" : "false"}
+                aria-describedby={redeemError ? redeemErrorId : undefined}
+                placeholder="Enter code"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className={`min-h-12 w-full rounded-lg border px-3.5 py-2.5 text-base lg:text-lg font-semibold text-foreground placeholder:text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent ${
+                  isRedeemLocked
+                    ? "border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950 pr-10 cursor-default"
+                    : redeemError
+                      ? "border-destructive bg-background"
+                      : "border-border bg-background"
+                }`}
+              />
+              {isRedeemLocked && (
+                <Lock
+                  className="size-4 text-emerald-700 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+
+            {!isRedeemLocked && (
+              <button
+                type="button"
+                disabled={checkingCode}
+                aria-busy={checkingCode}
+                onClick={handleCheckRedeemCode}
+                className="min-h-10 h-10 my-auto shrink-0 cursor-pointer rounded-lg bg-accent px-3 py-1 text-sm lg:text-base font-bold text-accent-foreground transition-colors hover:brightness-95 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {checkingCode ? "Checking..." : "Check Code"}
+              </button>
+            )}
+          </div>
+
+          {redeemError && (
+            <p
+              id={redeemErrorId}
+              role="alert"
+              className="flex items-center gap-1.5 text-xs lg:text-sm font-bold text-destructive"
+            >
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+              <span>{redeemError}</span>
+            </p>
+          )}
+
+          {isRedeemLocked && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <p
+                role="status"
+                className="flex items-center gap-1.5 text-xs lg:text-sm font-bold text-emerald-700 dark:text-emerald-400"
+              >
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                <span>Code applied (₹{appliedDiscount} discount)</span>
+              </p>
+              <button
+                type="button"
+                onClick={handleChangeRedeemCode}
+                className="py-1 text-xs lg:text-sm font-bold text-paper-foreground dark:text-foreground underline underline-offset-4 hover:text-accent cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
+              >
+                Change code
+              </button>
+            </div>
+          )}
+
+          {paymentMethod === "coupon_code" && !isRedeemCodeValid && (
+            <p className="text-xs lg:text-sm font-semibold text-paper-muted dark:text-muted-foreground">
+              Click Check Code to verify and apply the coupon.
+            </p>
+          )}
+        </div>
+
+        <div className="lg:col-span-6 grid gap-2">
+          <label
+            htmlFor={paidAmountId}
+            className="text-sm lg:text-base font-semibold text-paper-muted dark:text-muted-foreground"
+          >
+            Paid amount (optional)
+          </label>
+          <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
+            <input
+              id={paidAmountId}
+              name="paidAmount"
+              type="number"
+              min={1}
+              max={99999999.99}
+              step="0.01"
+              inputMode="decimal"
+              aria-describedby={paidAmountHelpId}
+              placeholder="Auto total"
+              value={paidAmountInput}
+              onChange={(event) => setPaidAmountInput(event.target.value)}
+              className="min-h-12 w-full xl:w-40 shrink-0 rounded-lg border border-border bg-background px-3.5 py-2.5 text-base lg:text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-accent focus-visible:border-transparent"
+            />
+            <p
+              id={paidAmountHelpId}
+              className="min-w-0 flex-1 text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground"
+            >
+              Custom counter payment. Does not change the calculated total or
+              redeem discount.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Section: Form Footer */}
@@ -865,9 +1213,31 @@ export function WalkInBookingForm({
             {totalPlayers} player{totalPlayers === 1 ? "" : "s"},{" "}
             {Number(durationHours.toFixed(2))} hr
           </span>
-          <strong className="block font-heading text-3xl lg:text-4xl font-extrabold tracking-tight text-paper-foreground dark:text-foreground">
-            ₹{Math.round(totalAmount)}
-          </strong>
+          <div className="flex flex-wrap items-baseline gap-3">
+            {isRedeemCodeValid ? (
+              <strong className="flex items-baseline gap-2 font-heading text-3xl lg:text-4xl font-extrabold tracking-tight text-paper-foreground dark:text-foreground">
+                <del className="line-through decoration-2 decoration-destructive text-paper-muted dark:text-muted-foreground">
+                  ₹{Math.round(totalAmount)}
+                </del>
+                <span className="text-emerald-700 dark:text-emerald-400">
+                  ₹{Math.round(discountedTotalAmount)}
+                </span>
+              </strong>
+            ) : (
+              <strong className="block font-heading text-3xl lg:text-4xl font-extrabold tracking-tight text-paper-foreground dark:text-foreground">
+                ₹{Math.round(totalAmount)}
+              </strong>
+            )}
+
+            {hasValidCustomPaidAmount && (
+              <span className="inline-flex items-baseline gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1 text-sm lg:text-base font-bold text-foreground">
+                <span className="text-paper-muted dark:text-muted-foreground">
+                  Custom paid:
+                </span>
+                <span>₹{Math.round(parsedPaidAmount)}</span>
+              </span>
+            )}
+          </div>
         </div>
 
         <button

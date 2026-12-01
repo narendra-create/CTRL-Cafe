@@ -20,6 +20,9 @@ export default function AdminDashboard({
   scanHref = "/admin/ScanTicket",
   quickLinks = [],
   onCreateWalkInBooking,
+  onOfflineBooking,
+  onCheckRedeemCode,
+  onCheckSlots,
 }: AdminDashboardProps) {
   const todayLabel = formatTodayHeading();
 
@@ -40,6 +43,9 @@ export default function AdminDashboard({
           <WalkInBookingForm
             devices={devices}
             onCreateWalkInBooking={onCreateWalkInBooking}
+            onOfflineBooking={onOfflineBooking}
+            onCheckRedeemCode={onCheckRedeemCode}
+            onCheckSlots={onCheckSlots}
           />
         </div>
       </div>
