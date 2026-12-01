@@ -53,7 +53,7 @@
 - [x] Wire up redeemRewards in book page
 - [ ] Update BookingTypes
 - [x] Wireup admin dashboard with essential functions and real data
-- [ ] make upcoming bookings function strict by allowing only today's bookings or 12 hours
+- [x] make upcoming bookings function strict by allowing only today's bookings or 12 hours
 - [ ] add a option to enter paid amount in offline bookings for better logging
 
 ## Importent on 09/11/2026
