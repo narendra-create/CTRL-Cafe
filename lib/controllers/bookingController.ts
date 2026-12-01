@@ -1,7 +1,7 @@
 "use server";
 import { db } from "@/src/index";
 import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
-import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql } from "drizzle-orm";
+import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte } from "drizzle-orm";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
@@ -1135,7 +1135,6 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
                 eq(redeemCode.code, InputParsed.redeemCode),
                 eq(redeemCode.codeStatus, "active"),
                 gt(redeemCode.validTill, now),
-                gte(redeemCode.balance, 65)
             ));
 
             if (!foundCode) {
@@ -1186,7 +1185,7 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
                 bookedByAdminId: dbuser.userId,
                 bookingSource: "offline",
                 bookingStatus: "confirmed",
-                paidAmount: finalAmount.toFixed(2),
+                paidAmount: input.paidAmount.toFixed(2) ?? finalAmount.toFixed(2),
                 playersCount: totalPlayers,
                 rewardGranted: false,
                 redeemCodeId: codeId,
@@ -1271,7 +1270,8 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
             .leftJoin(profiles, eq(bookings.userId, profiles.id))
             .where(and(
                 eq(bookings.bookingStatus, "confirmed"),
-                gte(bookings.startTime, new Date(next12Hours))
+                gte(bookings.startTime, now),
+                lte(bookings.startTime, new Date(next12Hours))
             ))
             .groupBy(
                 bookings.id,

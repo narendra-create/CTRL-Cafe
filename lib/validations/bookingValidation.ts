@@ -26,7 +26,11 @@ export const offlineBookingSchema = seatHoldSchema.extend({
     guestName: z.string().trim().min(1, "Guest name is required"),
     guestPhone: z.string().trim().min(10, "Valid phone number required"),
     paymentMethod: z.enum(["cash", "counter_upi", "coupon_code"]),
-    redeemCode: z.string().trim().optional()
+    redeemCode: z.string().trim().optional(),
+    paidAmount: z.number().positive().max(99_999_999.99).refine((value) =>
+        Math.abs(value * 100 - Math.round(value * 100)) < 1e-8,
+        "Maximum 2 decimal places allowed"
+    ),
 });
 
 export const verifyPaymentSchema = z.object({
