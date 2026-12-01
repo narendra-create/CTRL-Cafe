@@ -19,6 +19,17 @@ export interface WalkInSubmitResult {
   message?: string;
 }
 
+export interface CheckRedeemCodeResult {
+  success: boolean;
+  message?: string;
+  currentPoints?: string | number;
+}
+
+export interface CheckSlotsResult {
+  error?: string;
+  data?: DeviceWithStations[];
+}
+
 /* Section: Admin Dashboard Data Types */
 export interface UpcomingBookingItem {
   id: string;
@@ -44,4 +55,12 @@ export interface AdminDashboardProps {
   onCreateWalkInBooking?: (
     input: offlineBookingInput,
   ) => Promise<WalkInSubmitResult>;
+  onOfflineBooking?: (
+    input: offlineBookingInput,
+  ) => Promise<WalkInSubmitResult>;
+  onCheckRedeemCode?: (code: string) => Promise<CheckRedeemCodeResult>;
+  onCheckSlots?: (
+    startTime: string | Date,
+    endTime?: string | Date,
+  ) => Promise<CheckSlotsResult>;
 }
