@@ -163,13 +163,6 @@ export const checkRedeemCode = async (code: string): Promise<{
             }
         };
 
-        if (codeFound.balance < 65) {
-            return {
-                success: false,
-                message: `Minimum 65 pts Required to redeem, Current - ${codeFound.balance}`
-            }
-        };
-
         return {
             success: true,
             currentPoints: codeFound.balance
