@@ -88,7 +88,7 @@ export default function UserDashboard({
   ticketBaseHref = "/Bookings/Ticket",
 }: UserDashboardProps) {
   return (
-    <main className="w-full flex-1 bg-background text-foreground">
+    <main className="w-full flex-1 bg-background text-foreground scrollbar-none">
       <UserDashboardHeroBand
         fullName={fullName}
         rewardPoints={rewardPoints}
