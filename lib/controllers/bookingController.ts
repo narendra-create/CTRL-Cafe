@@ -1250,6 +1250,7 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
         const { error: authError } = await resolveAuthenticatedUser("admin");
         if (authError) return authError;
         const now = new Date();
+        const next12Hours = now.getTime() + 12 * 60 * 60 * 1000;
         const foundBookings = await db.select({
             id: bookings.id,
             guestName: bookings.guestName,
@@ -1270,7 +1271,7 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
             .leftJoin(profiles, eq(bookings.userId, profiles.id))
             .where(and(
                 eq(bookings.bookingStatus, "confirmed"),
-                gte(bookings.startTime, now)
+                gte(bookings.startTime, new Date(next12Hours))
             ))
             .groupBy(
                 bookings.id,
