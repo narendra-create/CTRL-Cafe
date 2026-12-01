@@ -64,3 +64,30 @@ export interface AdminDashboardProps {
     endTime?: string | Date,
   ) => Promise<CheckSlotsResult>;
 }
+
+/* Section: User Dashboard Data Types */
+export interface UserDashboardBookingItem {
+  id: string;
+  startTime: string | Date;
+  endTime: string | Date;
+  playersCount: number;
+  bookingStatus?: "hold" | "pending" | "confirmed" | "cancelled" | "completed";
+  bookedStations: string[];
+}
+
+/* Section: User Dashboard Props */
+export interface UserDashboardProps {
+  fullName?: string | null;
+  rewardPoints?: number;
+  goalPoints?: number;
+  currentSession?: UserDashboardBookingItem | null;
+  upcomingBookings?: UserDashboardBookingItem[];
+  totalUpcomingCount?: number;
+  totalSessionsCount?: number;
+  totalHoursPlayed?: number;
+  bookHref?: string;
+  rewardsHref?: string;
+  allBookingsHref?: string;
+  historyHref?: string;
+  ticketBaseHref?: string;
+}

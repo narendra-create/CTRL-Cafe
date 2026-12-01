@@ -1,18 +1,24 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
+  Clock,
   CupSoda,
   Gamepad2,
+  Heart,
+  History,
   Lock,
   Minus,
   Monitor,
   Plus,
   RotateCw,
   ScanLine,
+  Ticket,
+  Users,
 } from "lucide-react";
 import { DatePickerSimple } from "@/components/Date-Picker";
 import { TimePicker } from "@/components/ui/time-picker";
@@ -36,6 +42,7 @@ import {
   CheckSlotsResult,
   DeviceCategoryTab,
   UpcomingBookingItem,
+  UserDashboardBookingItem,
   WalkInPaymentMethod,
   WalkInSelectedStation,
   WalkInSubmitResult,
@@ -1252,5 +1259,506 @@ export function WalkInBookingForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/* Section: User Dashboard Helpers */
+const REWARD_STAMP_COUNT = 7;
+const REWARD_POINTS_PER_STAMP = 10;
+const FAVOURITE_GAME_SLOTS = [1, 2, 3, 4, 5, 6];
+
+/* Function: getTimeOfDayGreeting */
+function getTimeOfDayGreeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    }).format(new Date()),
+  );
+
+  if (hour < 12) return "Morning";
+  if (hour < 17) return "Afternoon";
+  return "Evening";
+}
+
+/* Function: getFirstName */
+function getFirstName(fullName?: string | null): string {
+  if (!fullName || !fullName.trim()) return "Player";
+  return fullName.trim().split(/\s+/)[0];
+}
+
+/* Function: formatBookingDateLabel */
+function formatBookingDateLabel(value: string | Date): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
+/* Function: formatBookingSummaryTitle */
+function formatBookingSummaryTitle(
+  bookedStations: string[],
+  playersCount: number,
+): string {
+  const stationCount = Math.max(1, bookedStations.length);
+  const stationLabel = `${stationCount} station${stationCount === 1 ? "" : "s"}`;
+  const playerLabel = `${playersCount} player${playersCount === 1 ? "" : "s"}`;
+  return `${stationLabel}, ${playerLabel}`;
+}
+
+/* Function: getSessionTimeStats */
+function getSessionTimeStats(
+  startTime: string | Date,
+  endTime: string | Date,
+  nowMs: number,
+): {
+  timeLeftLabel: string;
+  progressPercent: number;
+  isEnded: boolean;
+} {
+  const startMs = new Date(startTime).getTime();
+  const endMs = new Date(endTime).getTime();
+
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+    return { timeLeftLabel: "Session active", progressPercent: 0, isEnded: false };
+  }
+
+  const remainingMs = Math.max(0, endMs - nowMs);
+  if (remainingMs === 0) {
+    return { timeLeftLabel: "Session ended", progressPercent: 100, isEnded: true };
+  }
+
+  const totalMinutes = Math.ceil(remainingMs / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const timeLeftLabel =
+    hours > 0
+      ? minutes > 0
+        ? `${hours}h ${minutes}m left`
+        : `${hours}h left`
+      : `${minutes}m left`;
+
+  const elapsed = Math.min(Math.max(0, nowMs - startMs), endMs - startMs);
+  const progressPercent = Math.round((elapsed / (endMs - startMs)) * 100);
+
+  return { timeLeftLabel, progressPercent, isEnded: false };
+}
+
+/* Section: User Dashboard Hero Band */
+/* Function: UserDashboardHeroBand */
+export function UserDashboardHeroBand({
+  fullName,
+  rewardPoints,
+  goalPoints,
+  bookHref,
+  rewardsHref,
+}: {
+  fullName?: string | null;
+  rewardPoints: number;
+  goalPoints: number;
+  bookHref: string;
+  rewardsHref: string;
+}) {
+  const greeting = getTimeOfDayGreeting();
+  const firstName = getFirstName(fullName);
+  const safePoints = Math.max(0, rewardPoints);
+  const filledStamps = Math.min(
+    REWARD_STAMP_COUNT,
+    Math.floor(safePoints / REWARD_POINTS_PER_STAMP),
+  );
+  const pointsRemaining = Math.max(0, goalPoints - safePoints);
+
+  return (
+    <section
+      aria-labelledby="user-dashboard-heading"
+      className="border-b-2 border-accent-foreground bg-accent px-5 pb-8 pt-24 text-accent-foreground sm:px-6 sm:pb-10 sm:pt-28 lg:px-12 lg:pb-14 lg:pt-32 xl:px-16"
+    >
+      <div className="grid w-full grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-7">
+          <h1
+            id="user-dashboard-heading"
+            suppressHydrationWarning
+            className="font-heading text-4xl font-extrabold leading-none tracking-tight text-accent-foreground sm:text-5xl lg:text-6xl xl:text-7xl"
+          >
+            {greeting}, {firstName}.
+          </h1>
+
+          <Link
+            href={bookHref}
+            className="mt-6 inline-flex items-center gap-2.5 rounded-xl border-2 border-accent-foreground bg-destructive px-6 py-3.5 font-heading text-lg font-extrabold text-white shadow-[4px_4px_0_var(--accent-foreground)] transition-all duration-150 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--accent-foreground)] active:translate-x-1 active:translate-y-1 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-foreground dark:bg-red-600 lg:mt-8 lg:px-8 lg:py-4 lg:text-xl"
+          >
+            <Plus className="size-5 lg:size-6" strokeWidth={2.5} aria-hidden="true" />
+            <span>Book a seat</span>
+          </Link>
+        </div>
+
+        <div className="lg:col-span-5">
+          <div className="grid gap-4 rounded-2xl border-2 border-dashed border-paper-foreground bg-paper p-5 text-paper-foreground sm:p-6 lg:-rotate-1 lg:p-7">
+            <div className="grid grid-cols-7 gap-2 sm:gap-2.5" aria-hidden="true">
+              {Array.from({ length: REWARD_STAMP_COUNT }, (_, index) => {
+                const isFilled = index < filledStamps;
+                return (
+                  <span
+                    key={index}
+                    className={`grid aspect-square place-items-center rounded-full font-heading text-xs font-extrabold sm:text-sm lg:text-base ${
+                      isFilled
+                        ? "bg-paper-foreground text-accent"
+                        : "border-2 border-dashed border-paper-line bg-paper-track text-paper-foreground"
+                    }`}
+                  >
+                    +10
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-sm font-medium leading-snug text-paper-foreground lg:text-base">
+                <strong className="block font-heading text-base font-bold lg:text-lg">
+                  {safePoints} of {goalPoints} points.
+                </strong>
+                <span>
+                  {pointsRemaining === 0
+                    ? "Free hour unlocked and ready to claim."
+                    : `${pointsRemaining} more and your next hour is free.`}
+                </span>
+              </p>
+
+              <Link
+                href={rewardsHref}
+                className="inline-flex items-center justify-center rounded-xl bg-paper-foreground px-4 py-2.5 text-sm font-bold text-accent transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-foreground lg:px-5 lg:py-3 lg:text-base"
+              >
+                Open rewards
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Section: Current Session Card */
+/* Function: CurrentSessionSection */
+export function CurrentSessionSection({
+  currentSession,
+  bookHref,
+  ticketBaseHref,
+}: {
+  currentSession?: UserDashboardBookingItem | null;
+  bookHref: string;
+  ticketBaseHref: string;
+}) {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (!currentSession) return;
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [currentSession]);
+
+  const stats = currentSession
+    ? getSessionTimeStats(currentSession.startTime, currentSession.endTime, nowMs)
+    : null;
+
+  return (
+    <section aria-labelledby="current-session-heading">
+      <h2
+        id="current-session-heading"
+        className="mb-4 flex items-center gap-2.5 font-heading text-xl font-bold text-foreground lg:text-2xl"
+      >
+        <Monitor className="size-5 shrink-0 lg:size-6" aria-hidden="true" />
+        <span>Current session</span>
+      </h2>
+
+      {currentSession && stats ? (
+        <div className="grid gap-4 rounded-2xl bg-destructive p-6 text-white sm:p-7 dark:bg-red-600 lg:gap-5 lg:p-9">
+          <div className="inline-flex items-center gap-2 text-sm font-semibold lg:text-base">
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-full bg-white motion-safe:animate-pulse"
+            />
+            <span>{stats.isEnded ? "Session ended" : "Playing now"}</span>
+          </div>
+
+          <p
+            suppressHydrationWarning
+            className="font-heading text-3xl font-extrabold leading-none tracking-tight sm:text-4xl lg:text-5xl"
+          >
+            {stats.timeLeftLabel}
+          </p>
+
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-base font-medium lg:text-lg">
+            <span className="inline-flex items-center gap-2">
+              <Monitor className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+              <span>
+                {currentSession.bookedStations.length} station
+                {currentSession.bookedStations.length === 1 ? "" : "s"}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Users className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+              <span>
+                {currentSession.playersCount} player
+                {currentSession.playersCount === 1 ? "" : "s"}
+              </span>
+            </span>
+          </div>
+
+          <div
+            role="progressbar"
+            aria-label="Current session progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={stats.progressPercent}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-red-950 lg:h-3"
+          >
+            <div
+              suppressHydrationWarning
+              className="h-full rounded-full bg-white transition-all duration-300"
+              style={{ width: `${stats.progressPercent}%` }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <span
+              suppressHydrationWarning
+              className="inline-flex items-center gap-2 text-sm font-medium lg:text-base"
+            >
+              <Clock className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+              <span>
+                {formatStubTimeRange(
+                  currentSession.startTime,
+                  currentSession.endTime,
+                )}
+              </span>
+            </span>
+
+            <Link
+              href={`${ticketBaseHref}/${currentSession.id}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-paper-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:px-5 lg:py-3 lg:text-base"
+            >
+              <Ticket className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+              <span>See ticket</span>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 rounded-2xl border-2 border-dashed border-border bg-paper p-6 text-paper-foreground sm:p-7 dark:bg-muted dark:text-foreground lg:p-9">
+          <p className="font-heading text-2xl font-extrabold tracking-tight lg:text-3xl">
+            No session active right now
+          </p>
+          <p className="text-base font-medium text-paper-muted dark:text-muted-foreground lg:text-lg">
+            Ready to squad up? Grab a PC, Console, Arcade, or VR seat in seconds.
+          </p>
+          <div>
+            <Link
+              href={bookHref}
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-accent-foreground bg-accent px-5 py-3 text-base font-bold text-accent-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:text-lg"
+            >
+              <Plus className="size-5" aria-hidden="true" />
+              <span>Book a seat</span>
+            </Link>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* Section: Coming Up Bookings List */
+/* Function: ComingUpSection */
+export function ComingUpSection({
+  upcomingBookings,
+  totalUpcomingCount,
+  allBookingsHref,
+  ticketBaseHref,
+}: {
+  upcomingBookings: UserDashboardBookingItem[];
+  totalUpcomingCount: number;
+  allBookingsHref: string;
+  ticketBaseHref: string;
+}) {
+  return (
+    <section aria-labelledby="coming-up-heading">
+      <h2
+        id="coming-up-heading"
+        className="mb-4 flex items-center gap-2.5 font-heading text-xl font-bold text-foreground lg:text-2xl"
+      >
+        <Calendar className="size-5 shrink-0 lg:size-6" aria-hidden="true" />
+        <span>Coming up</span>
+      </h2>
+
+      {upcomingBookings.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-paper p-5 text-base font-medium text-paper-muted dark:bg-muted dark:text-muted-foreground lg:p-6 lg:text-lg">
+          No upcoming bookings scheduled yet.
+        </div>
+      ) : (
+        <ol className="grid gap-7 border-l-2 border-border pl-7 lg:gap-8">
+          {upcomingBookings.map((booking) => (
+            <li key={booking.id} className="relative">
+              <span
+                aria-hidden="true"
+                className="absolute -left-9 top-1.5 size-4 rounded-full border-4 border-background bg-accent"
+              />
+              <strong className="block font-heading text-lg font-bold text-foreground lg:text-xl">
+                {formatBookingSummaryTitle(
+                  booking.bookedStations,
+                  booking.playersCount,
+                )}
+              </strong>
+
+              <div className="mt-1 mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-muted-foreground lg:text-base">
+                <span
+                  suppressHydrationWarning
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Calendar className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+                  <span>{formatBookingDateLabel(booking.startTime)}</span>
+                </span>
+                <span
+                  suppressHydrationWarning
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Clock className="size-4 shrink-0 lg:size-5" aria-hidden="true" />
+                  <span>
+                    {formatStubTimeRange(booking.startTime, booking.endTime)}
+                  </span>
+                </span>
+              </div>
+
+              <Link
+                href={`${ticketBaseHref}/${booking.id}`}
+                className="inline-flex items-center gap-2 rounded-lg border-2 border-border bg-paper px-3.5 py-2 text-sm font-semibold text-paper-foreground transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:bg-muted dark:text-foreground lg:text-base"
+              >
+                <Ticket className="size-4 shrink-0" aria-hidden="true" />
+                <span>See ticket</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="mt-7">
+        <Link
+          href={allBookingsHref}
+          className="inline-flex items-center font-heading text-base font-bold text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:text-lg"
+        >
+          See all {totalUpcomingCount} booking
+          {totalUpcomingCount === 1 ? "" : "s"}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* Section: Favourite Games Section */
+/* Function: FavouriteGamesSection */
+export function FavouriteGamesSection() {
+  return (
+    <section aria-labelledby="favourite-games-heading">
+      <h2
+        id="favourite-games-heading"
+        className="mb-5 flex items-center gap-2.5 font-heading text-xl font-bold text-foreground lg:text-2xl"
+      >
+        <Heart className="size-5 shrink-0 lg:size-6" aria-hidden="true" />
+        <span>Favourite games</span>
+      </h2>
+
+      <div className="relative">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {FAVOURITE_GAME_SLOTS.map((slot) => (
+            <div
+              key={slot}
+              aria-hidden="true"
+              className={`h-80 w-full rounded-xl border-2 border-dashed border-paper-line bg-paper shadow-[0_3px_10px_rgb(0,0,0,0.12)] dark:border-border dark:bg-muted dark:shadow-[0_3px_10px_rgba(255,255,255,0.08)] md:h-145 ${
+                slot === 3 || slot === 4
+                  ? "hidden md:block"
+                  : slot === 5
+                    ? "hidden lg:block"
+                    : slot === 6
+                      ? "hidden xl:block"
+                      : ""
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-4 text-center">
+          <div className="max-w-md rounded-xl bg-background px-6 py-4">
+            <p className="inline-flex items-center justify-center gap-2 font-heading text-lg font-bold text-foreground lg:text-2xl">
+              <Lock className="size-5 shrink-0" aria-hidden="true" />
+              <span>Coming soon</span>
+            </p>
+            <p className="mt-1.5 text-sm font-medium text-muted-foreground sm:text-base lg:text-lg">
+              Save the games you love and book a seat by title.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Section: Booking History Band */
+/* Function: BookingHistoryBand */
+export function BookingHistoryBand({
+  totalSessionsCount,
+  totalHoursPlayed,
+  historyHref,
+}: {
+  totalSessionsCount: number;
+  totalHoursPlayed: number;
+  historyHref: string;
+}) {
+  const dotCount = Math.min(Math.max(0, totalSessionsCount), 28);
+
+  return (
+    <section
+      aria-labelledby="booking-history-heading"
+      className="border-t-4 border-accent bg-paper-foreground px-5 py-8 text-paper sm:px-6 sm:py-10 lg:px-12 lg:py-14 xl:px-16"
+    >
+      <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-12">
+        <div>
+          <h2
+            id="booking-history-heading"
+            className="font-heading text-3xl font-extrabold leading-none tracking-tight sm:text-4xl lg:text-5xl"
+          >
+            Booking history
+          </h2>
+          <p className="mt-2 text-base font-medium text-paper-track lg:text-lg">
+            {totalSessionsCount} session{totalSessionsCount === 1 ? "" : "s"},{" "}
+            {totalHoursPlayed} hour{totalHoursPlayed === 1 ? "" : "s"} played.
+          </p>
+        </div>
+
+        <div aria-hidden="true" className="flex max-w-md flex-wrap gap-2">
+          {Array.from({ length: dotCount }, (_, index) => (
+            <span
+              key={index}
+              className="size-5 rounded-full bg-accent lg:size-6"
+            />
+          ))}
+        </div>
+
+        <div>
+          <Link
+            href={historyHref}
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-bold text-accent-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:px-6 lg:py-3.5 lg:text-lg"
+          >
+            <History className="size-5 shrink-0" aria-hidden="true" />
+            <span>Open history</span>
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }
