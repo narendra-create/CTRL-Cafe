@@ -55,7 +55,7 @@
 - [x] Wireup admin dashboard with essential functions and real data
 - [x] make upcoming bookings function strict by allowing only today's bookings or 12 hours
 - [x] add a option to enter paid amount in offline bookings for better logging
-- [ ] Create a function to get Ongoing slots and time left for admin only 
+- [x] Create a function to get Ongoing slots and time left for admin only 
 
 ## Importent on 09/11/2026
 
