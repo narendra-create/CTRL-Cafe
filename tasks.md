@@ -145,6 +145,7 @@
 #### Version 2 update features
 
 - [ ] Subscription plans
+- [ ] Admin gets notification when player has 5 minutes left for their playsession
 
 #### Version 3 update features
 
