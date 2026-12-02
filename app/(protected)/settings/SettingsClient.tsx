@@ -1155,7 +1155,13 @@ export default function SettingsClient({
                               </span>
                               {booking.totalAmount && (
                                 <span className="inline-flex items-center rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-extrabold font-heading text-foreground">
-                                  ₹{booking.totalAmount}
+                                  ₹
+                                  {booking.paidAmount ??
+                                    Math.max(
+                                      0,
+                                      Number(booking.totalAmount) -
+                                        Number(booking.discountAmount || 0),
+                                    ).toFixed(2)}
                                 </span>
                               )}
                             </div>

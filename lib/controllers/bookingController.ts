@@ -124,6 +124,7 @@ export const getBookingDetails = async (input: getBookingDetailsInput): Promise<
             startTime: bookings.startTime,
             endTime: bookings.endTime,
             totalAmount: bookings.totalAmount,
+            discountAmount: bookings.discountAmount,
             playersCount: bookings.playersCount,
             holdExpiresAt: bookings.holdExpiresAt,
             razorpayOrderId: bookings.razorpayOrderId,
@@ -164,7 +165,7 @@ export const getBookingDetails = async (input: getBookingDetailsInput): Promise<
             }
         }
         const foodItemsArray = Array.from(foodMap.values());
-
+        const amountAfterDiscount = Math.max(0, Number(baseRow.totalAmount) - Number(baseRow.discountAmount || 0)).toFixed(2);
         return {
             success: true,
             data: {
@@ -172,7 +173,7 @@ export const getBookingDetails = async (input: getBookingDetailsInput): Promise<
                 status: baseRow.status,
                 holdExpiresAt: baseRow.holdExpiresAt,
                 totalAmount: baseRow.totalAmount,
-                paidAmount: baseRow.paidAmount ?? baseRow.totalAmount,
+                paidAmount: baseRow.paidAmount ?? amountAfterDiscount,
                 endTime: baseRow.endTime,
                 startTime: baseRow.startTime,
                 hourlyRate: baseRow.hourlyRate,
@@ -408,6 +409,7 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
     data?: {
         razorpay_orderId: string;
         updatedBooking: typeof bookings.$inferSelect;
+        payableAmount: number;
     }
 }> => {
     try {
@@ -442,11 +444,13 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
         };
         //Checking if user left after creating new booking and comes back to retry -- Idempotent function
         if (booking.bookingStatus === "pending" && booking.razorpayOrderId) {
+            const payableAmount = Math.max(0, Number(booking.totalAmount) - Number(booking.discountAmount || 0)).toFixed(2);
             return {
                 success: true,
                 data: {
                     razorpay_orderId: booking.razorpayOrderId,
-                    updatedBooking: booking
+                    updatedBooking: booking,
+                    payableAmount: Number(payableAmount)
                 }
             }
         };
@@ -537,6 +541,7 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
         //The amount to send in frontend for review screen
         const deviceCostAfterDiscount = Math.max(0, (Number(booking.totalAmount) - discount));
         const finalBookingAmount = (deviceCostAfterDiscount + totalFoodAmount).toFixed(2);
+        const originalBookingAmount = (Number(booking.totalAmount) + totalFoodAmount).toFixed(2)
         const isFreebooking = Number(finalBookingAmount) === 0;
         if (isFreebooking) {
             const result = await db.transaction(async (tx) => {
@@ -554,10 +559,10 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
 
                 const [updatedBooking] = await tx.update(bookings).set({
                     bookingStatus: "confirmed",
-                    totalAmount: finalBookingAmount,
+                    totalAmount: originalBookingAmount,
                     paidAmount: "0.00",
                     redeemCodeId: codeId,
-                    discountAmount: String(discount),
+                    discountAmount: discount.toFixed(2),
                     paymentMethod: "coupon_code"
                 }).where(eq(bookings.id, booking.id)).returning();
                 return { updatedBooking };
@@ -567,7 +572,8 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
                 success: true,
                 data: {
                     razorpay_orderId: "", // Empty string signals no Razorpay popup needed
-                    updatedBooking: result.updatedBooking
+                    updatedBooking: result.updatedBooking,
+                    payableAmount: 0
                 }
             };
         }
@@ -591,7 +597,7 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
 
             const [updatedBooking] = await tx.update(bookings).set({
                 bookingStatus: "pending",
-                totalAmount: finalBookingAmount,
+                totalAmount: originalBookingAmount,
                 discountAmount: discount.toFixed(2),
                 redeemCodeId: codeId,
                 paymentMethod: "razorpay",
@@ -616,7 +622,8 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
             success: true,
             data: {
                 razorpay_orderId: newBooking.razorpay_order_id!,
-                updatedBooking: newBooking.updatedBooking!
+                updatedBooking: newBooking.updatedBooking!,
+                payableAmount: Number(finalBookingAmount)
             }
         }
     }
@@ -831,10 +838,11 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
             }
         };
 
+        const payableAmount = Math.max(0, Number(bookingresponse.booking.totalAmount) - Number(bookingresponse.booking.discountAmount || 0)).toFixed(2);
         const updatedBooking = await db.transaction(async (tx) => {
             const [confirmed] = await tx.update(bookings).set({
                 bookingStatus: "confirmed",
-                paidAmount: bookingresponse.booking.totalAmount,
+                paidAmount: payableAmount,
                 razorpayPaymentId: parsedInput.razorpay_payment_id
             }).where(and(
                 eq(bookings.id, bookingresponse.booking.id),
@@ -918,10 +926,11 @@ export const checkBooking = async (bookingId: string): Promise<{
         };
 
         if (bookingFound.bookingStatus !== "confirmed") {
+            const pendingAmount = Math.max(0, Number(bookingFound.totalAmount) - Number(bookingFound.discountAmount || 0)).toFixed(2);
             return {
                 success: false,
                 isValid: false,
-                message: `Payment Pending of ${bookingFound.totalAmount}`
+                message: `Payment Pending of ${pendingAmount}`
             }
         };
 
@@ -1180,7 +1189,7 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
                 guestPhone: InputParsed.guestPhone,
                 endTime: convertedEndTime,
                 startTime: convertedStartTime,
-                totalAmount: finalAmount.toFixed(2),
+                totalAmount: totalCalculatedAmount.toFixed(2),
                 discountAmount: discount.toFixed(2),
                 bookedByAdminId: dbuser.userId,
                 bookingSource: "offline",

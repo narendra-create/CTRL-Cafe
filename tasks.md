@@ -118,7 +118,7 @@
 - [x] send redeemcode with booking function when provided
 - [x] show success page without opening razorpay when redeemCode covers total amount fully
 - [x] Dont open razorpay popup when razorpay order id not recieved and show success screen if it has redeemcodeid
-- [ ] Set totalAmount to orignal price and paidamount to final price when booking
+- [x] Set totalAmount to orignal price and paidamount to final price when booking
 - [x] Make admin dashboard ui
 - [x] Test the scan ticket feature in desktop
 - [x] Make user Dashboard(home) page

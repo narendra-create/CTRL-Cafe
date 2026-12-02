@@ -250,7 +250,7 @@ export default function BookingSidebar({
         }
         const options = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY,
-          amount: rupeesToPaise(result.data.updatedBooking.totalAmount),
+          amount: rupeesToPaise(result.data.payableAmount),
           currency: "INR",
           name: "CTRL Cafe",
           description: "For booking Gaming sesssion",
