@@ -4,6 +4,7 @@ import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard
 import { createClient } from "@/lib/supabase/serverClient";
 import {
   createWalkInBooking,
+  getOngoingSessions,
   getUpcomingBookingsAdmin,
 } from "@/lib/controllers/bookingController";
 import { getDevices } from "@/lib/controllers/deviceController";
@@ -25,9 +26,15 @@ export default async function DashboardPage() {
   }
 
   if (user.app_metadata && user.app_metadata.account_type === "admin") {
-    const result = await getUpcomingBookingsAdmin();
-    const upcomingBookings = result.data ?? [];
-    const { data: DeviceList = [] } = await getDevices();
+    const [upcomingbookings, deviceresult, onGoingSessionsResult] =
+      await Promise.all([
+        getUpcomingBookingsAdmin(),
+        getDevices(),
+        getOngoingSessions(),
+      ]);
+    const upcomingBookings = upcomingbookings.data ?? [];
+    const { data: DeviceList = [] } = deviceresult;
+    const ongoingSessions = onGoingSessionsResult.sessions;
     const QuickLinks: AdminQuickLinkItem[] = [
       {
         id: "devices",
@@ -70,6 +77,7 @@ export default async function DashboardPage() {
         onCreateWalkInBooking={createWalkInBooking}
         onCheckRedeemCode={handleCheckRedeemCode}
         onCheckSlots={handleCheckSlots}
+        ongoingSessions={ongoingSessions}
       />
     );
   }

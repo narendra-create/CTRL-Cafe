@@ -15,6 +15,7 @@ import {
   Minus,
   Monitor,
   Plus,
+  Radio,
   RotateCw,
   ScanLine,
   Ticket,
@@ -41,6 +42,7 @@ import {
   CheckRedeemCodeResult,
   CheckSlotsResult,
   DeviceCategoryTab,
+  OngoingSessionsMap,
   UpcomingBookingItem,
   UserDashboardBookingItem,
   WalkInPaymentMethod,
@@ -279,6 +281,143 @@ export function ManagementLinksGrid({
         </Link>
       ))}
     </nav>
+  );
+}
+
+/* Section: Ongoing Sessions */
+/* Function: OngoingSessionsSection */
+export function OngoingSessionsSection({
+  sessions,
+}: {
+  sessions?: OngoingSessionsMap | null;
+}) {
+  const orderedKeys = ["PC", "CONSOLE", "VR", "ARCADE"] as const;
+  const visibleSessions = orderedKeys
+    .map((key) => sessions?.[key])
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const totalInUse = visibleSessions.reduce(
+    (sum, session) => sum + (Number(session.bookedStationsCount) || 0),
+    0,
+  );
+
+  return (
+    <section aria-labelledby="ongoing-sessions-heading">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2
+          id="ongoing-sessions-heading"
+          className="font-heading text-lg lg:text-xl font-bold text-foreground"
+        >
+          Stations right now
+        </h2>
+        {visibleSessions.length > 0 ? (
+          <span className="text-sm lg:text-base font-semibold text-muted-foreground tabular-nums">
+            {totalInUse} in use
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-paper px-2.5 py-0.5 text-xs lg:text-sm font-bold text-paper-foreground dark:bg-muted dark:text-foreground">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-accent animate-pulse"
+            />
+            Standby
+          </span>
+        )}
+      </div>
+
+      {visibleSessions.length === 0 ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-paper text-paper-foreground dark:bg-muted dark:text-foreground">
+          <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
+            <div>
+              <p className="font-heading text-base lg:text-lg font-extrabold tracking-tight leading-snug">
+                Floor telemetry on standby
+              </p>
+              <p className="mt-1 text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
+                Live PC, Console, VR &amp; Arcade station counts will light up
+                here once synced.
+              </p>
+            </div>
+            <div className="flex size-11 lg:size-12 shrink-0 items-center justify-center rounded-xl border-2 border-accent-foreground bg-accent text-accent-foreground">
+              <Radio
+                className="size-5 lg:size-6"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="grid grid-cols-4 gap-2 border-t border-border bg-paper-track px-4 py-2 text-center text-xs font-bold uppercase tracking-wider text-paper-foreground dark:bg-background dark:text-muted-foreground"
+          >
+            {orderedKeys.map((category) => (
+              <span key={category}>{category}</span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {visibleSessions.map((session) => {
+            const bookedCount = Number(session.bookedStationsCount) || 0;
+            const availableCount = Number(session.availableStationsCount) || 0;
+            const totalCount = bookedCount + availableCount;
+            const usagePercent =
+              totalCount > 0
+                ? Math.min(100, Math.round((bookedCount / totalCount) * 100))
+                : 0;
+            const isFull = availableCount === 0;
+
+            return (
+              <article
+                key={session.deviceType}
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-paper text-paper-foreground dark:bg-muted dark:text-foreground"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
+                  <div>
+                    <span className="block font-heading text-base lg:text-lg font-extrabold tracking-tight leading-snug uppercase">
+                      {session.deviceType}
+                    </span>
+                    <span className="mt-0.5 block text-xs lg:text-sm font-medium text-paper-muted dark:text-muted-foreground">
+                      {totalCount} station{totalCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    <span className="text-left sm:text-center text-xs lg:text-sm font-semibold text-red-700 dark:text-red-400">
+                      <strong className="block text-xl lg:text-2xl font-extrabold leading-none tabular-nums">
+                        {bookedCount}
+                      </strong>
+                      booked
+                    </span>
+                    <span
+                      className={`text-left sm:text-center text-xs lg:text-sm font-semibold ${
+                        isFull
+                          ? "text-red-700 dark:text-red-400"
+                          : "text-emerald-700 dark:text-emerald-400"
+                      }`}
+                    >
+                      <strong className="block text-xl lg:text-2xl font-extrabold leading-none tabular-nums">
+                        {availableCount}
+                      </strong>
+                      free
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  aria-hidden="true"
+                  className="h-1 w-full bg-background"
+                >
+                  <div
+                    className="h-full bg-accent transition-all duration-300"
+                    style={{ width: `${usagePercent}%` }}
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

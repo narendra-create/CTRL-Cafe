@@ -7,10 +7,11 @@ import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetail
 import { razorpay } from "@/lib/setup-files/razorpay.config";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
 import { formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/utils/tools";
-import { BookingDetailsResponse } from "@/types/bookingTypes";
-import { addPoints, redeemPoints } from "@/lib/actions/rewardActions";
+import { BookingDetailsResponse, DeviceType } from "@/types/bookingTypes";
+import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
-import z, { string } from "zod";
+import z from "zod";
+import { OngoingSessionItem } from "@/types/dashboardTypes";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -1317,3 +1318,82 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
         }
     }
 };
+export type onGoingSessionsResponseObject = {
+    deviceType: typeof devices.$inferSelect["type"],
+    bookedStationsCount: number | string,
+    availableStationsCount: number | string,
+};
+export const getOngoingSessions = async (): Promise<{
+    success: boolean;
+    message?: string;
+    sessions?: {
+        PC: onGoingSessionsResponseObject,
+        CONSOLE: onGoingSessionsResponseObject,
+        ARCADE: onGoingSessionsResponseObject,
+        VR: onGoingSessionsResponseObject
+    }
+}> => {
+    try {
+        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
+        if (authError) {
+            return {
+                success: false,
+                message: authError.message,
+            }
+        };
+        const now = new Date();
+
+        const fetchDevices = await db.select({
+            deviceType: devices.type,
+            totalStationsCount: sql<number>`count(distinct ${gameStations.id}) filter (where ${gameStations.isActive} = true)::int`,
+            bookedStationsCount: sql<number>`count(distinct ${gameStations.id}) filter(where ${bookings.id} is not null and ${gameStations.isActive} = true)::int`
+        }).from(devices)
+            .leftJoin(gameStations, eq(gameStations.deviceId, devices.id))
+            .leftJoin(bookingStations, and(
+                eq(bookingStations.gameStationId, gameStations.id),
+                lte(bookingStations.startTime, now),
+                gt(bookingStations.endTime, now)
+            ))
+            .leftJoin(bookings, and(
+                eq(bookings.id, bookingStations.bookingId),
+                eq(bookings.isArchived, false),
+                eq(bookings.bookingStatus, "confirmed")
+            ))
+            .groupBy(devices.type);
+
+        const makeDefault = (
+            deviceType: typeof devices.$inferSelect["type"],
+        ): onGoingSessionsResponseObject => ({
+            deviceType,
+            bookedStationsCount: 0,
+            availableStationsCount: 0,
+        });
+        const sessions = {
+            PC: makeDefault("pc"),
+            CONSOLE: makeDefault("console"),
+            ARCADE: makeDefault("arcade"),
+            VR: makeDefault("vr"),
+        };
+
+        for (const d of fetchDevices) {
+            const key = d.deviceType.toUpperCase() as DeviceType;
+            sessions[key] = {
+                bookedStationsCount: d.bookedStationsCount,
+                availableStationsCount: Math.max(0, d.totalStationsCount - d.bookedStationsCount),
+                deviceType: d.deviceType
+            }
+        };
+
+        return {
+            success: true,
+            sessions
+        }
+    }
+    catch (err) {
+        console.error("[getOngoingSession]: ", err);
+        return {
+            success: false,
+            message: "Server Error"
+        }
+    }
+}

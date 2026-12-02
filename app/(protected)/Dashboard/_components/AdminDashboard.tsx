@@ -4,13 +4,12 @@ import {
   AdminDashboardHeader,
   BookedNextSection,
   ManagementLinksGrid,
+  OngoingSessionsSection,
   ScanTicketCard,
   WalkInBookingForm,
   formatTodayHeading,
 } from "@/app/custom-components/ui-sections/Dashboard-Sections";
-import {
-  AdminDashboardProps,
-} from "@/types/dashboardTypes";
+import { AdminDashboardProps } from "@/types/dashboardTypes";
 
 /* Section: Main Component */
 /* Function: AdminDashboard */
@@ -19,6 +18,7 @@ export default function AdminDashboard({
   devices = [],
   scanHref = "/admin/ScanTicket",
   quickLinks = [],
+  ongoingSessions,
   onCreateWalkInBooking,
   onOfflineBooking,
   onCheckRedeemCode,
@@ -36,6 +36,7 @@ export default function AdminDashboard({
           <ScanTicketCard href={scanHref} />
           <BookedNextSection bookings={upcomingBookings} />
           <ManagementLinksGrid links={quickLinks} />
+          <OngoingSessionsSection sessions={ongoingSessions} />
         </div>
 
         {/* Section: Right Column */}
