@@ -1,7 +1,7 @@
 "use server";
 import { db } from "@/src/index";
 import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
-import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte } from "drizzle-orm";
+import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte, notInArray } from "drizzle-orm";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
@@ -110,6 +110,49 @@ export const getActiveBooking = async (): Promise<{
         }
     }
 };
+
+export const getFreeSeatsCount = async (): Promise<{
+    success: boolean;
+    message?: string;
+    freeSeatsCount?: number | string;
+}> => {
+    try {
+        const now = new Date();
+        const [counts] = await db.select({
+            totalStations: sql<number>`count(distinct ${gameStations.id})::int`,
+            bookedStations: sql<number>`count(distinct ${gameStations.id}) filter(where ${bookings.id} is not null)::int`
+        }).from(gameStations)
+            .leftJoin(bookingStations, and(
+                eq(bookingStations.gameStationId, gameStations.id),
+                gt(bookingStations.endTime, now),
+                lte(bookingStations.startTime, now)
+            ))
+            .leftJoin(bookings, and(
+                eq(bookings.id, bookingStations.bookingId),
+                eq(bookings.isArchived, false),
+                notInArray(bookings.bookingStatus, ["cancelled", "completed"]),
+                or(
+                    ne(bookings.bookingStatus, "hold"),
+                    gt(bookings.holdExpiresAt, now)
+                )
+            ))
+            .where(eq(gameStations.isActive, true));
+
+        const freeStations = Math.max(0, (counts?.totalStations ?? 0) - (counts?.bookedStations ?? 0));
+
+        return {
+            success: true,
+            freeSeatsCount: freeStations
+        }
+    }
+    catch (err) {
+        console.error("[getFreeSeatsCount]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+}
 
 export const getBookingDetails = async (input: getBookingDetailsInput): Promise<BookingDetailsResponse> => {
     try {
