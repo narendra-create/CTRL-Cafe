@@ -66,10 +66,10 @@ export default function BookingSidebar({
   const isFoodStep = pathname.startsWith("/book/snacks");
   const isReviewStep = pathname.startsWith("/book/review");
 
-  const durationHours = Math.max(
-    0,
-    (toMinutes(endTime) - toMinutes(startTime)) / 60,
-  );
+  const durationHours =
+    startTime && endTime
+      ? Math.max(0, (toMinutes(endTime) - toMinutes(startTime)) / 60)
+      : 0;
 
   const proceedLabel = pending
     ? "Processing.."
@@ -99,7 +99,8 @@ export default function BookingSidebar({
   const appliedDiscount = Math.min(Number(redeemPoints), devicePrices);
   const grandTotal = devicePrices + foodItemPrices;
   const discountedGrandTotal = Math.max(0, grandTotal - appliedDiscount);
-  const canProceed = totalDevices > 0 && durationHours >= 0.5;
+  const hasValidTime = Boolean(startTime && endTime && durationHours >= 0.5);
+  const canProceed = totalDevices > 0 && hasValidTime;
 
   function handleClearAll() {
     setSelectedDevices([]);
@@ -454,7 +455,9 @@ export default function BookingSidebar({
             {!canProceed
               ? totalDevices === 0
                 ? "Pick a device to start"
-                : "Minimum duration is 30 minutes"
+                : !startTime || !endTime
+                  ? "Select a valid time slot"
+                  : "Minimum duration is 30 minutes"
               : `${totalDevices} device${totalDevices > 1 ? "s" : ""} · ${totalPlayers} player${totalPlayers > 1 ? "s" : ""} · ${durationHours} hr`}
           </p>
         </div>
@@ -694,7 +697,9 @@ export default function BookingSidebar({
             <p className="text-[11px] text-muted-foreground text-center mt-2.5">
               {totalDevices === 0
                 ? "Select at least one device to continue"
-                : "Minimum booking duration is 30 minutes"}
+                : !startTime || !endTime
+                  ? "Select a valid time slot to continue"
+                  : "Minimum booking duration is 30 minutes"}
             </p>
           )}
         </div>
@@ -719,7 +724,9 @@ export default function BookingSidebar({
               {!canProceed
                 ? totalDevices === 0
                   ? "Pick a device to start"
-                  : "Min. 30 mins duration"
+                  : !startTime || !endTime
+                    ? "No valid time slot selected"
+                    : "Min. 30 mins duration"
                 : `${totalDevices} device${totalDevices > 1 ? "s" : ""} · ${totalPlayers} player${totalPlayers > 1 ? "s" : ""} · ${durationHours} hr`}
             </p>
           </div>

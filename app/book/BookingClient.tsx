@@ -268,10 +268,9 @@ export default function BookingClient({
     operatingHours.close - 30,
   );
 
-  const endTimeSlots = createTimeSlots(
-    toMinutes(startTime) + 30,
-    operatingHours.close,
-  );
+  const endTimeSlots = startTime
+    ? createTimeSlots(toMinutes(startTime) + 30, operatingHours.close)
+    : [];
 
   const staticArena = ARENAS.find((a) => a.key === selectedArena)!;
   const visibleDevices = deviceList.filter(
@@ -293,16 +292,17 @@ export default function BookingClient({
         : staticArena.maxPlayers,
   };
 
-  const durationHours = Math.max(
-    0,
-    (toMinutes(endTime) - toMinutes(startTime)) / 60,
-  );
+  const durationHours =
+    startTime && endTime
+      ? Math.max(0, (toMinutes(endTime) - toMinutes(startTime)) / 60)
+      : 0;
 
   function handleArenaChange(key: DeviceType) {
     setSelectedArena(key);
   }
 
   async function handleCheckAvailability() {
+    if (!startTime || !endTime || durationHours < 0.5) return;
     setIsLoadingDevices(true);
     setDeviceFetchError(null);
     try {
@@ -325,7 +325,7 @@ export default function BookingClient({
 
   function handleDateChange(nextDate: string) {
     const hours = getOperatingHours(nextDate);
-    const currentStart = toMinutes(startTime);
+    const currentStart = startTime ? toMinutes(startTime) : -1;
 
     const nextStart =
       currentStart >= hours.open && currentStart <= hours.close - 30
@@ -333,7 +333,7 @@ export default function BookingClient({
         : minutesToTime(hours.open);
 
     const nextStartMinutes = toMinutes(nextStart);
-    const currentEnd = toMinutes(endTime);
+    const currentEnd = endTime ? toMinutes(endTime) : -1;
 
     const nextEnd =
       currentEnd > nextStartMinutes && currentEnd <= hours.close
@@ -386,6 +386,12 @@ export default function BookingClient({
                     ?.label ?? ""
                 }
                 onChange={(label) => {
+                  if (!label) {
+                    setStartTime("");
+                    setEndTime("");
+                    return;
+                  }
+
                   const selected = startTimeSlots.find(
                     (slot) => slot.label === label,
                   );
@@ -399,6 +405,7 @@ export default function BookingClient({
                   setHasCustomTimeSelected(true);
 
                   if (
+                    !endTime ||
                     toMinutes(endTime) <= nextStartMinutes ||
                     toMinutes(endTime) > operatingHours.close
                   ) {
@@ -428,6 +435,11 @@ export default function BookingClient({
                   ""
                 }
                 onChange={(label) => {
+                  if (!label) {
+                    setEndTime("");
+                    return;
+                  }
+
                   const selected = endTimeSlots.find(
                     (slot) => slot.label === label,
                   );
@@ -454,7 +466,8 @@ export default function BookingClient({
             <button
               type="button"
               onClick={handleCheckAvailability}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs md:text-sm font-bold text-accent-foreground shadow-sm hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              disabled={!startTime || !endTime || durationHours < 0.5}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs md:text-sm font-bold text-accent-foreground shadow-sm hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:opacity-40 disabled:active:scale-100"
             >
               Check Availability
             </button>
@@ -469,7 +482,7 @@ export default function BookingClient({
           /* PLACEHOLDER: ADD LOADER COMPONENT HERE IN FUTURE                          */
           /* ========================================================================= */
           <div className="rounded-2xl border border-border bg-card/50 p-12 text-center flex flex-col items-center justify-center gap-3 animate-pulse">
-            {/* Replace this div with your custom loader component */}
+            {/* Replace this div with custom loader component */}
             <p className="text-sm font-semibold text-muted-foreground">
               Checking available devices & stations...
             </p>
