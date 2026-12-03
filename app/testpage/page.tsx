@@ -10,6 +10,7 @@ import { toPostgresTimestamp } from "@/lib/utils/tools";
 import QrCodeScanner from "@/app/Features/QrCodeScanner";
 import RewardsClient from "@/app/(protected)/Rewards/RewardsClient";
 import AdminDashboard from "@/app/(protected)/Dashboard/_components/AdminDashboard";
+import RetryBookingCard from "@/app/custom-components/cards/RetryBookingCard";
 
 const TestPage = () => {
   // const [lastItem, setLastItem] = useState<{ id: string | number; quantity: number } | null>(null);
@@ -87,6 +88,7 @@ const TestPage = () => {
       {/* <QrCodeScanner /> */}
       {/* <RewardsClient /> */}
       <AdminDashboard />
+      <RetryBookingCard />
     </main>
   );
 };
