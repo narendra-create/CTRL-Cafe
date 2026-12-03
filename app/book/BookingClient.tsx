@@ -13,11 +13,9 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { Arena, DeviceType } from "@/types/bookingTypes";
 import { useBooking } from "@/app/book/Book-page-contaxt";
 import { ARENAS } from "@/lib/static-data/Booking-data";
-import { DeviceWithStations } from "@/types/deviceTypes";
 
 export interface BookingClientProps {
   initialDevice: DeviceType;
-  devices?: DeviceWithStations[];
   onAvailibilityCheck: (
     startTime: string | Date,
     endTime?: string | Date,
@@ -126,7 +124,7 @@ function ArenaInfoCard({
       </div>
       <div className="text-right shrink-0">
         <p className="text-[26px] md:text-3xl font-bold leading-none text-yellow-600 dark:text-accent">
-         <span className="text-sm text-center">From</span> ₹{arena.price}
+          <span className="text-sm text-center">From</span> ₹{arena.price}
         </p>
         <p className="text-[10px] md:text-[12px] tracking-[0.11em] text-muted-foreground font-semibold mt-1.5">
           /Hour per device
@@ -232,7 +230,6 @@ function DeviceCard({
 /* Section: Main Component */
 export default function BookingClient({
   initialDevice,
-  devices = [],
   onAvailibilityCheck,
 }: BookingClientProps) {
   const router = useRouter();
@@ -249,14 +246,16 @@ export default function BookingClient({
     selectedDevices,
     toggleDevice,
     updateDevicePlayers,
+    setDeviceList,
+    deviceList,
+    deviceFetchError,
+    setDeviceFetchError,
+    isLoadingDevices,
+    setIsLoadingDevices,
   } = useBooking();
 
   // Flag: Shows "Check Availability" button after user picks a custom date/time
   const [hasCustomTimeSelected, setHasCustomTimeSelected] = useState(false);
-  const [deviceList, setDeviceList] = useState<DeviceWithStations[]>(devices);
-  // UI state placeholders
-  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
-  const [deviceFetchError, setDeviceFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedArena(initialDevice);
@@ -345,7 +344,6 @@ export default function BookingClient({
     setEndTime(nextEnd);
     setHasCustomTimeSelected(true);
   }
-
 
   return (
     <section className="flex flex-col gap-8 md:gap-10">

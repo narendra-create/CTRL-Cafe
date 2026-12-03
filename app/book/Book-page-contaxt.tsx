@@ -11,6 +11,7 @@ import {
 import { getIndiaDateKey } from "@/lib/utils/tools";
 import type { DeviceType } from "@/types/bookingTypes";
 import { devices, foodItems } from "@/src/db/schema";
+import { DeviceWithStations } from "@/types/deviceTypes";
 
 type FoodItemType = typeof foodItems.$inferSelect;
 type cartItemType = FoodItemType & { quantity: number };
@@ -32,6 +33,10 @@ type DateandTimeObject = {
   endTime: string;
   date: string;
 };
+
+export const storedDevicesKey = "CTRL_CAFE_Selected_devices";
+export const storedFoodItemsKey = "CTRL_CAFE_Selected_FoodItems";
+export const storedDateAndTimeKey = "CTRL_CAFE_Selected_Date_And_Time";
 
 type BookingContextType = {
   selectedArena: DeviceType;
@@ -64,6 +69,12 @@ type BookingContextType = {
   clearRedeemCode: () => void;
   redeemPoints: string | number | null;
   setRedeemPoints: Dispatch<SetStateAction<string | number | null>>;
+  setDeviceList: Dispatch<SetStateAction<DeviceWithStations[]>>;
+  deviceList: DeviceWithStations[];
+  setIsLoadingDevices: Dispatch<SetStateAction<boolean>>;
+  isLoadingDevices: boolean;
+  setDeviceFetchError: Dispatch<SetStateAction<string | null>>;
+  deviceFetchError: string | null
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
@@ -72,6 +83,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [selectedDevices, setSelectedDevices] = useState<
     SelectedDeviceArrayType[]
   >([]);
+
+  const [deviceList, setDeviceList] = useState<DeviceWithStations[]>([]);
+  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
+  const [deviceFetchError, setDeviceFetchError] = useState<string | null>(null);
   const [selectedFoods, setSelectedFoods] = useState<cartItemType[]>([]);
   const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
   const [redeemCode, setRedeemCode] = useState("");
@@ -90,6 +105,11 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setIsRedeemLocked(false);
     setRedeemError(null);
   }
+
+  useEffect(() => {
+    const storedDevicesIds = localStorage.getItem(storedDevicesKey);
+    const foundDevices = devices
+  }, []);
 
   function addFood(food: FoodItemType, quantity = 1) {
     setSelectedFoods((currentfoods) => {
@@ -150,7 +170,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         return { ...d, players: nextCount };
       }),
     );
-  }
+  };
 
   return (
     <BookingContext.Provider
@@ -182,6 +202,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         clearRedeemCode,
         redeemPoints,
         setRedeemPoints,
+        deviceList,
+        setDeviceList,
+        deviceFetchError,
+        isLoadingDevices,
+        setDeviceFetchError,
+        setIsLoadingDevices
       }}
     >
       {children}

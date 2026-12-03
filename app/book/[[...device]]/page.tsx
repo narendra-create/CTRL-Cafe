@@ -1,7 +1,6 @@
 import BookingClient from "@/app/book/BookingClient";
 import type { DeviceType } from "@/types/bookingTypes";
 import { getDevices } from "@/lib/controllers/deviceController";
-import { mockupDevices } from "@/app/mockdata/deviceData";
 
 const VALID_DEVICES = new Set<DeviceType>(["CONSOLE", "PC", "ARCADE", "VR"]);
 
@@ -20,6 +19,9 @@ export default async function BookPage({ params }: Props) {
     : "CONSOLE";
 
   const { data: DeviceList = [] } = await getDevices();
+  if (DeviceList && DeviceList.length > 0) {
+
+  }
   // const DeviceList = mockupDevices;
 
   async function CheckAvailableStations(
@@ -42,7 +44,6 @@ export default async function BookPage({ params }: Props) {
   return (
     <BookingClient
       initialDevice={initialDevice}
-      devices={DeviceList ?? []}
       onAvailibilityCheck={CheckAvailableStations}
     />
   );
