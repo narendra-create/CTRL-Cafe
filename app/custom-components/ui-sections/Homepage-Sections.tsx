@@ -27,7 +27,11 @@ import MembershipSection from "@/app/custom-components/ui-sections/MembershipSec
 import SnacksSection from "@/app/custom-components/ui-sections/SnacksSection";
 import { redirect } from "next/navigation";
 
-const Herosection = () => {
+const Herosection = ({
+  freeSeatsCount,
+}: {
+  freeSeatsCount?: number | string;
+}) => {
   return (
     <section className="w-[95%] dark:shadow-[0px_3px_15px_0px_#1a202c] shadow-[0px_3px_15px_0px_#cbd5e0] relative rounded-xl mx-auto h-135 md:h-180 md:w-[98%] border border-gray-400/50 dark:border-gray-400/25 bg-gray-100 dark:bg-black md:bg-transparent overflow-hidden">
       <div className="h-[62%] relative md:h-full md:z-0">
@@ -65,15 +69,19 @@ const Herosection = () => {
         </div>
         <div className="flex justify-between items-center mx-auto md:mx-0 mt-[3%] md:mt-0 px-4 md:px-6">
           <div className="place-content-center pl-3 md:pl-7 text-[15px] md:text-lg text-gray-500 dark:text-gray-300 md:text-gray-200">
-            <span className="mr-1.5 font-heading font-bold text-lg md:text-3xl text-black dark:text-white md:text-white">
-              14
-            </span>
+            {freeSeatsCount && (
+              <span className="mr-1.5 font-heading font-bold text-lg md:text-3xl text-black dark:text-white md:text-white">
+                {freeSeatsCount}
+              </span>
+            )}
             <span className="md:hidden">
               Seats
               <br />
-              &nbsp;Free Now
+              &nbsp;{freeSeatsCount ? "Free Now" : "Are Waiting"}
             </span>
-            <span className="hidden md:block">Seats Free Now</span>
+            <span className="hidden md:block">
+              Seats {freeSeatsCount ? "Free Now" : "Are Waiting"}
+            </span>
           </div>
           <Link href={"/book"}>
             <button className="bg-accent hover:bg-accent/85 dark:hover:bg-accent/85 transition-all hover:scale-105 hover:-translate-y-1.2 ease-out duration-200 dark:bg-accent/95 dark:font-bold md:font-bold text-accent-foreground px-4 py-3 text-[17px] md:text-xl font-medium tracking-wide font-sans rounded-md">
