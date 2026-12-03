@@ -133,6 +133,9 @@
 4. Forgot password
 5. HoldSeat.
 
+## Functions/Sections for Real time connectivity
+1. getFreeSeatsCount on homepage
+2. Notifying admin about ending sessions 5 minutes earlier
 
 ## Run this checklist after deployement
 
