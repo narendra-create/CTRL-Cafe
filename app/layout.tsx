@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import Navbar from "@/app/custom-components/Navbar";
 import { Toaster } from "@/components/ui/toast";
 import Footer from "@/app/custom-components/Footer";
+import { Suspense } from "react";
+import ActiveBookingPopup from "@/app/custom-components/ActiveBookingPopup";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -47,6 +49,9 @@ export default function RootLayout({
           <Navbar />
           {children}
           <Toaster />
+          <Suspense fallback={null}>
+            <ActiveBookingPopup />
+          </Suspense>
           <Footer />
         </ThemeProvider>
       </body>

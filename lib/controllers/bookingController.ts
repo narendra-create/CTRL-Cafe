@@ -50,32 +50,26 @@ export const getActiveBooking = async (): Promise<{
     message?: string;
     data?: {
         bookingId: string;
-        deviceName: string;
         holdExpiresAt: string | Date;
+        startTime: Date;
+        endTime: Date;
         status: string;
-        stationLabel: string;
     } | null
 }> => {
     try {
         //Authentication
         const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
-        if (authError) return authError;
+        if (authError) return { success: false, data: null };
 
         const now = new Date();
         const [activeBooking] = await db.select({
             bookingId: bookings.id,
-            deviceName: devices.deviceName,
             holdExpiresAt: bookings.holdExpiresAt,
-            status: bookings.bookingStatus,
-            deviceType: devices.type,
-
-            //For station
-            stationLabel: gameStations.frontendLabel
+            startTime: bookings.startTime,
+            endTime: bookings.endTime,
+            status: bookings.bookingStatus
         })
             .from(bookings)
-            .innerJoin(bookingStations, eq(bookingStations.bookingId, bookings.id))
-            .innerJoin(gameStations, eq(bookingStations.gameStationId, gameStations.id))
-            .innerJoin(devices, eq(gameStations.deviceId, devices.id))
             .where(and(
                 eq(bookings.userId, dbuser.userId),
                 inArray(bookings.bookingStatus, ["pending", "hold"]),
@@ -95,10 +89,10 @@ export const getActiveBooking = async (): Promise<{
             success: true,
             data: {
                 bookingId: activeBooking.bookingId,
-                deviceName: String(activeBooking.deviceName + "-" + activeBooking.deviceType),
                 holdExpiresAt: activeBooking.holdExpiresAt!,
                 status: activeBooking.status,
-                stationLabel: activeBooking.stationLabel
+                startTime: activeBooking.startTime,
+                endTime: activeBooking.endTime
             }
         }
     }
@@ -106,7 +100,8 @@ export const getActiveBooking = async (): Promise<{
         console.error("[getActiveBooking]: ", err);
         return {
             success: false,
-            message: "Something Went Wrong"
+            message: "Something Went Wrong",
+            data: null
         }
     }
 };
