@@ -94,7 +94,6 @@
 - [x] seed file for devices and other things
 - [x] redirect user to /book if booking id not provided in /snacks and /review endpoints
 - [x] Test this flow = Select device - choose snacks - review page - pay
-- [ ] add functionality to get device unit selected into sidebar, means user can select 2 ps4 or 1, and ps4 has total 5 units, each has players count
 - [x] add players rate too in grandtotal in sidebar
 - [x] add skeletons for booking pages - /book, /snacks and /review
 - [x] wire up cancel booking logic in cancel button
@@ -127,6 +126,7 @@
 - [x] Gray out booked stations in admin dashboard to avoid any conflict
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
 - [ ] make a new button "Skip to snacks" when user has selected stations already
+- [ ] Clear the foodItems after booking succeeds or cancelled
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
