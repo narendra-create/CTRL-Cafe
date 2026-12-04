@@ -12,13 +12,14 @@ import { getIndiaDateKey } from "@/lib/utils/tools";
 import type { DeviceType } from "@/types/bookingTypes";
 import { devices, foodItems } from "@/src/db/schema";
 import { DeviceWithStations } from "@/types/deviceTypes";
+import { getFoodItems } from "@/lib/controllers/foodController";
+import { getDevices } from "@/lib/controllers/deviceController";
 
 type FoodItemType = typeof foodItems.$inferSelect;
-type cartItemType = FoodItemType & { quantity: number };
+type SelectedFoodItemsType = FoodItemType & { quantity: number };
 
 export type SelectedDeviceArrayType = {
   id: string;
-  stationId: string;
   stationLabel?: string;
   deviceId: string;
   deviceName: string;
@@ -32,6 +33,16 @@ type DateandTimeObject = {
   startTime: string;
   endTime: string;
   date: string;
+};
+
+type StoredIntoLocalStorageStationsType = {
+  id: string;
+  deviceId: string;
+  players: number;
+};
+type StoredIntoLocalStorageFoodItemsType = {
+  id: string;
+  qty: number;
 };
 
 export const storedDevicesKey = "CTRL_CAFE_Selected_devices";
@@ -53,8 +64,8 @@ type BookingContextType = {
   setStartTime: Dispatch<SetStateAction<string>>;
   endTime: string;
   setEndTime: Dispatch<SetStateAction<string>>;
-  selectedFoods: cartItemType[];
-  setSelectedFoods: Dispatch<SetStateAction<cartItemType[]>>;
+  selectedFoods: SelectedFoodItemsType[];
+  setSelectedFoods: Dispatch<SetStateAction<SelectedFoodItemsType[]>>;
   setSelectedDevices: Dispatch<SetStateAction<SelectedDeviceArrayType[]>>;
   setFoodQuantity: (foodId: string, quantity: number) => void;
   addFood: (food: FoodItemType, quantity?: number) => void;
@@ -74,7 +85,10 @@ type BookingContextType = {
   setIsLoadingDevices: Dispatch<SetStateAction<boolean>>;
   isLoadingDevices: boolean;
   setDeviceFetchError: Dispatch<SetStateAction<string | null>>;
-  deviceFetchError: string | null
+  deviceFetchError: string | null;
+  setFoodItems: Dispatch<SetStateAction<FoodItemType[]>>;
+  FoodItems: FoodItemType[];
+  FoodItemsLoading: boolean;
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
@@ -85,9 +99,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   >([]);
 
   const [deviceList, setDeviceList] = useState<DeviceWithStations[]>([]);
+  const [FoodItems, setFoodItems] = useState<FoodItemType[]>([]);
   const [isLoadingDevices, setIsLoadingDevices] = useState(false);
   const [deviceFetchError, setDeviceFetchError] = useState<string | null>(null);
-  const [selectedFoods, setSelectedFoods] = useState<cartItemType[]>([]);
+  const [selectedFoods, setSelectedFoods] = useState<SelectedFoodItemsType[]>(
+    [],
+  );
   const [razorpayOrderId, setRazorpayOrderId] = useState<string | null>(null);
   const [redeemCode, setRedeemCode] = useState("");
   const [isRedeemLocked, setIsRedeemLocked] = useState(false);
@@ -99,6 +116,51 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(() => getIndiaDateKey());
   const [startTime, setStartTime] = useState("10:00");
   const [endTime, setEndTime] = useState("20:00");
+  //Getting localstorage values and syncing them with app
+  const [timeRestored, setTimeRestored] = useState(false);
+  const [devicesRestored, setDevicesRestored] = useState(false);
+  const [foodsRestored, setFoodsRestored] = useState(false);
+  const [FoodItemsLoading, setFoodItemsLoading] = useState(false);
+
+  // time: no dependency, restoring on mount
+  useEffect(() => {
+    const saved = readStorage<DateandTimeObject | null>(
+      storedDateAndTimeKey,
+      null,
+    );
+    if (saved && saved.date >= getIndiaDateKey()) {
+      setDate(saved.date);
+      setStartTime(saved.startTime);
+      setEndTime(saved.endTime);
+    }
+    setTimeRestored(true);
+  }, []);
+
+  useEffect(() => {
+    setIsLoadingDevices(true);
+    (async () => {
+      try {
+        const { data: DeviceList = [] } = await getDevices();
+        setDeviceList(DeviceList);
+      } catch (err) {
+        console.error("while fetching devices", err);
+      } finally {
+        setIsLoadingDevices(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setFoodItems(await getFoodItems());
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setFoodItemsLoading(false);
+      }
+    })();
+  }, []);
 
   function clearRedeemCode() {
     setRedeemCode("");
@@ -106,10 +168,104 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setRedeemError(null);
   }
 
+  //Restoring when devices arrive
   useEffect(() => {
-    const storedDevicesIds = localStorage.getItem(storedDevicesKey);
-    const foundDevices = devices
-  }, []);
+    if (devicesRestored || deviceList.length === 0) return;
+    setSelectedDevices(RestoreDevices(deviceList));
+    setDevicesRestored(true);
+  }, [deviceList, devicesRestored]);
+
+  useEffect(() => {
+    if (foodsRestored || FoodItems.length === 0) return;
+    setSelectedFoods(RestoreFoodItems(FoodItems));
+    setFoodsRestored(true);
+  }, [FoodItems, foodsRestored]);
+
+  //For saving items in localstorage
+  useEffect(() => {
+    if (!devicesRestored) return;
+    const payload: StoredIntoLocalStorageStationsType[] = selectedDevices.map(
+      (d) => ({ id: d.id, deviceId: d.deviceId, players: d.players }),
+    );
+    writeStorage(storedDevicesKey, payload);
+  }, [selectedDevices, devicesRestored]);
+
+  useEffect(() => {
+    if (!foodsRestored) return;
+    const payload: StoredIntoLocalStorageFoodItemsType[] = selectedFoods.map(
+      (f) => ({ id: f.id, qty: f.quantity }),
+    );
+    writeStorage(storedFoodItemsKey, payload);
+  }, [selectedFoods, foodsRestored]);
+
+  useEffect(() => {
+    if (!timeRestored) return;
+    const payload: DateandTimeObject = { date, startTime, endTime };
+    writeStorage(storedDateAndTimeKey, payload);
+  }, [date, timeRestored, startTime, endTime]);
+
+  function readStorage<T>(key: string, fallback: T): T {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeStorage(key: string, value: unknown) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      console.error("writeStorage error: ", err);
+    }
+  }
+
+  function RestoreFoodItems(list: FoodItemType[]) {
+    const stored = readStorage<StoredIntoLocalStorageFoodItemsType[]>(
+      storedFoodItemsKey,
+      [],
+    );
+    if (!Array.isArray(stored)) return [];
+    const rebuilt = stored.flatMap<SelectedFoodItemsType>((storedFood) => {
+      const food = list.find((fi) => fi.id === storedFood.id);
+      if (!food || !food.isAvailable) {
+        return [];
+      }
+
+      return [{ ...food, quantity: Math.max(1, Number(storedFood.qty) || 1) }];
+    });
+
+    return rebuilt;
+  }
+
+  function RestoreDevices(list: DeviceWithStations[]) {
+    const stored = readStorage<StoredIntoLocalStorageStationsType[]>(
+      storedDevicesKey,
+      [],
+    );
+    if (!Array.isArray(stored)) return [];
+    const rebuilt = stored.flatMap<SelectedDeviceArrayType>((s) => {
+      const device = list.find((d) => d.id === s.deviceId);
+      const station = device?.game_stations.find((st) => st.id === s.id);
+      if (!device || !station) return []; // deleted from DB, skip
+
+      return [
+        {
+          id: station.id,
+          stationLabel: station.frontendLabel ?? "",
+          deviceId: device.id,
+          deviceName: device.deviceName,
+          hourlyRate: device.hourlyRate,
+          maxPlayers: device.maxPlayers,
+          players: Math.min(device.maxPlayers, Math.max(1, s.players)),
+          units: 1,
+        },
+      ];
+    });
+
+    return rebuilt;
+  }
 
   function addFood(food: FoodItemType, quantity = 1) {
     setSelectedFoods((currentfoods) => {
@@ -146,7 +302,6 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         ...prev,
         {
           id: station.id,
-          stationId: station.id,
           stationLabel: station.frontendLabel ?? "",
           deviceId: device.id,
           deviceName: device.deviceName,
@@ -170,7 +325,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         return { ...d, players: nextCount };
       }),
     );
-  };
+  }
 
   return (
     <BookingContext.Provider
@@ -207,7 +362,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         deviceFetchError,
         isLoadingDevices,
         setDeviceFetchError,
-        setIsLoadingDevices
+        setIsLoadingDevices,
+        FoodItems,
+        setFoodItems,
+        FoodItemsLoading,
       }}
     >
       {children}

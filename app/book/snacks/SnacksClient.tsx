@@ -8,27 +8,13 @@ import mockFoodItems from "@/app/mockdata";
 import { useBooking } from "@/app/book/Book-page-contaxt";
 
 const SnacksClient = () => {
-  const [FoodItems, setFoodItems] = useState<Array<
-    typeof foodItems.$inferSelect
-  > | null>(null);
-  const [Loading, setLoading] = useState(false);
-  const { addFood, selectedFoods, setFoodQuantity } = useBooking();
-  useEffect(() => {
-    async function fetchFoodItems() {
-      const result = await getFoodItems();
-      if (result.length === 0) {
-        setFoodItems(null);
-        setLoading(false);
-        return;
-      }
-
-      setFoodItems(result);
-      setLoading(false);
-      return;
-    }
-    fetchFoodItems();
-    // setFoodItems(mockFoodItems);
-  }, []);
+  const {
+    addFood,
+    selectedFoods,
+    setFoodQuantity,
+    FoodItems,
+    FoodItemsLoading: Loading,
+  } = useBooking();
 
   if (Loading) {
     return <SnacksPageSkeleton />;

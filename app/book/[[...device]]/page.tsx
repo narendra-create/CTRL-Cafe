@@ -17,11 +17,6 @@ export default async function BookPage({ params }: Props) {
   const initialDevice = VALID_DEVICES.has(value as DeviceType)
     ? (value as DeviceType)
     : "CONSOLE";
-
-  const { data: DeviceList = [] } = await getDevices();
-  if (DeviceList && DeviceList.length > 0) {
-
-  }
   // const DeviceList = mockupDevices;
 
   async function CheckAvailableStations(
