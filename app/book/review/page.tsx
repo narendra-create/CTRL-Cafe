@@ -4,6 +4,11 @@ import ReviewClient from "./ReviewClient";
 import { redirect } from "next/navigation";
 import { cancelBooking } from "@/lib/controllers/bookingController";
 import { getCurrentPoints } from "@/lib/controllers/profileController";
+import {
+  storedDateAndTimeKey,
+  storedDevicesKey,
+  storedFoodItemsKey,
+} from "@/app/book/Book-page-contaxt";
 
 export const metadata: Metadata = {
   title: "Review Your Booking | CTRL-CAFE",
@@ -35,7 +40,9 @@ export default async function ReviewPage({ searchParams }: Props) {
           message: result.message!,
         };
       }
-
+      localStorage.removeItem(storedDevicesKey);
+      localStorage.removeItem(storedDateAndTimeKey);
+      localStorage.removeItem(storedFoodItemsKey);
       return result;
     } catch (err) {
       console.error("[handlecancelBooking]: ", err);

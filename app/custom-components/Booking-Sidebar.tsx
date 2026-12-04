@@ -1,6 +1,11 @@
 "use client";
 import React, { useId, useRef, useState } from "react";
-import { useBooking } from "@/app/book/Book-page-contaxt";
+import {
+  storedDateAndTimeKey,
+  storedDevicesKey,
+  storedFoodItemsKey,
+  useBooking,
+} from "@/app/book/Book-page-contaxt";
 import { ARENAS } from "@/lib/static-data/Booking-data";
 import { rupeesToPaise, toIndiaDateTime, toMinutes } from "@/lib/utils/tools";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -217,6 +222,9 @@ export default function BookingSidebar({
           title: "Booking Confirmed!",
           description: "Your session is booked using your redeem code.",
         });
+        localStorage.removeItem(storedDevicesKey);
+        localStorage.removeItem(storedDateAndTimeKey);
+        localStorage.removeItem(storedFoodItemsKey);
         router.push(
           `/payment/success?bookingId=${result.data.updatedBooking.id}`,
         );
@@ -299,6 +307,9 @@ export default function BookingSidebar({
                   description:
                     "Your session and snacks are booked successfully.",
                 });
+                localStorage.removeItem(storedDevicesKey);
+                localStorage.removeItem(storedDateAndTimeKey);
+                localStorage.removeItem(storedFoodItemsKey);
                 router.push(`/payment/success?bookingId=${bookingId}`);
               } else {
                 const msg =
