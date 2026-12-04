@@ -55,7 +55,8 @@
 - [x] Wireup admin dashboard with essential functions and real data
 - [x] make upcoming bookings function strict by allowing only today's bookings or 12 hours
 - [x] add a option to enter paid amount in offline bookings for better logging
-- [x] Create a function to get Ongoing slots and time left for admin only 
+- [x] Create a function to get Ongoing slots and time left for admin only
+- [ ] Make a feature for users to add more stations or food items after seat is held or pending before payment 
 
 ## Importent on 09/11/2026
 
@@ -125,6 +126,7 @@
 - [x] Remove +91 from phone input since phone input only takes 10 digit not 12
 - [x] Gray out booked stations in admin dashboard to avoid any conflict
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
+- [ ] make a new button "Skip to snacks" when user has selected stations already
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
