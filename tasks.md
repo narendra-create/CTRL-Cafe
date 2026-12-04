@@ -126,7 +126,7 @@
 - [x] Gray out booked stations in admin dashboard to avoid any conflict
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
 - [ ] make a new button "Skip to snacks" when user has selected stations already
-- [ ] Clear the foodItems after booking succeeds or cancelled
+- [x] Clear the foodItems after booking succeeds or cancelled
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
