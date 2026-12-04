@@ -43,7 +43,7 @@
 - [x] review bookingcontroller function - holdseat and bookseat and verifypayment then move to the next task
 - [x] add a seed file for devices + games + some bookings and fooditem
 - [x] test the booking system from start to end
-- [ ] Save bookingdetails to localhost to prevent data loss on refresh for /book pages
+- [x] Save bookingdetails to localstorage to prevent data loss on refresh for /book pages
 - [x] add razorpay sdk open in handleBook function of sidebar
 - [x] Add a controller to check scanned booking if it is okey or not
 - [x] Make functions for rewards page (generateRedeemCode, getMyRedeemCodes)
