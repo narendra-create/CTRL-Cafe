@@ -125,7 +125,7 @@
 - [x] Remove +91 from phone input since phone input only takes 10 digit not 12
 - [x] Gray out booked stations in admin dashboard to avoid any conflict
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
-- [ ] make a new button "Skip to snacks" when user has selected stations already
+- [x] make a new button "Skip to snacks" when user has selected stations already
 - [x] Clear the foodItems after booking succeeds or cancelled
 
 ## Functions/APIs for rate Limiting
