@@ -51,6 +51,8 @@ export default function BookingSidebar({
     clearRedeemCode,
     redeemPoints,
     setRedeemPoints,
+    activeBookingId,
+    setActiveBookingId,
   } = useBooking();
 
   const [error, seterror] = useState<string | null>(null);
@@ -107,8 +109,10 @@ export default function BookingSidebar({
   const hasValidTime = Boolean(startTime && endTime && durationHours >= 0.5);
   const canProceed = totalDevices > 0 && hasValidTime;
   const showSkipButton =
-    (!isFoodStep && !isReviewStep && selectedDevices.length > 0) ||
-    (isFoodStep && selectedFoods.length > 0);
+    !isFoodStep &&
+    !isReviewStep &&
+    selectedDevices.length > 0 &&
+    activeBookingId;
 
   function handleClearAll() {
     setSelectedDevices([]);
@@ -143,7 +147,7 @@ export default function BookingSidebar({
         }, 10000);
         return;
       }
-
+      setActiveBookingId(result.success && result.data ? result.data.id : null);
       router.push(`/book/snacks?bookingId=${result.data?.id ?? null}`);
     } catch (err) {
       seterror("Something Went wrong");
@@ -710,6 +714,13 @@ export default function BookingSidebar({
           {showSkipButton && (
             <button
               type="button"
+              onClick={() => {
+                if (isFoodStep) {
+                  router.push(`/book/review?bookingId=${activeBookingId}`);
+                } else {
+                  router.push(`/book/snacks?bookingId=${activeBookingId}`);
+                }
+              }}
               className="mt-2.5 w-full rounded-xl border border-black/20 dark:border-border bg-transparent py-3 text-[13px] font-bold text-foreground cursor-pointer transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Skip
@@ -765,6 +776,13 @@ export default function BookingSidebar({
             {showSkipButton && (
               <button
                 type="button"
+                onClick={() => {
+                  if (isFoodStep) {
+                    router.push(`/book/review?bookingId=${activeBookingId}`);
+                  } else {
+                    router.push(`/book/snacks?bookingId=${activeBookingId}`);
+                  }
+                }}
                 className="rounded-xl border border-black/20 dark:border-border px-5 py-2 text-[12px] font-bold text-foreground cursor-pointer transition-colors hover:bg-muted/60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Skip

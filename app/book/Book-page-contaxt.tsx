@@ -89,10 +89,18 @@ type BookingContextType = {
   setFoodItems: Dispatch<SetStateAction<FoodItemType[]>>;
   FoodItems: FoodItemType[];
   FoodItemsLoading: boolean;
+  setActiveBookingId: Dispatch<SetStateAction<string | null>>;
+  activeBookingId: string | null;
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
-export function BookingProvider({ children }: { children: ReactNode }) {
+export function BookingProvider({
+  children,
+  initialActiveBookingId,
+}: {
+  children: ReactNode;
+  initialActiveBookingId: string | null;
+}) {
   const [selectedArena, setSelectedArena] = useState<DeviceType>("CONSOLE");
   const [selectedDevices, setSelectedDevices] = useState<
     SelectedDeviceArrayType[]
@@ -121,6 +129,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [devicesRestored, setDevicesRestored] = useState(false);
   const [foodsRestored, setFoodsRestored] = useState(false);
   const [FoodItemsLoading, setFoodItemsLoading] = useState(false);
+
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(initialActiveBookingId);
 
   // time: no dependency, restoring on mount
   useEffect(() => {
@@ -366,6 +376,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         FoodItems,
         setFoodItems,
         FoodItemsLoading,
+        activeBookingId,
+        setActiveBookingId,
       }}
     >
       {children}
