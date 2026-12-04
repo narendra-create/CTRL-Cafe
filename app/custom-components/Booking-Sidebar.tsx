@@ -106,6 +106,9 @@ export default function BookingSidebar({
   const discountedGrandTotal = Math.max(0, grandTotal - appliedDiscount);
   const hasValidTime = Boolean(startTime && endTime && durationHours >= 0.5);
   const canProceed = totalDevices > 0 && hasValidTime;
+  const showSkipButton =
+    (!isFoodStep && !isReviewStep && selectedDevices.length > 0) ||
+    (isFoodStep && selectedFoods.length > 0);
 
   function handleClearAll() {
     setSelectedDevices([]);
@@ -704,6 +707,14 @@ export default function BookingSidebar({
           >
             {proceedLabel}
           </button>
+          {showSkipButton && (
+            <button
+              type="button"
+              className="mt-2.5 w-full rounded-xl border border-black/20 dark:border-border bg-transparent py-3 text-[13px] font-bold text-foreground cursor-pointer transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              Skip
+            </button>
+          )}
           {!canProceed && (
             <p className="text-[11px] text-muted-foreground text-center mt-2.5">
               {totalDevices === 0
@@ -741,15 +752,25 @@ export default function BookingSidebar({
                 : `${totalDevices} device${totalDevices > 1 ? "s" : ""} · ${totalPlayers} player${totalPlayers > 1 ? "s" : ""} · ${durationHours} hr`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleProceed}
-            disabled={!canProceed || pending}
-            aria-busy={pending}
-            className="bg-accent text-accent-foreground rounded-xl px-5 py-3 text-[14px] font-[700] cursor-pointer transition-all duration-150 whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed"
-          >
-            {proceedLabel}
-          </button>
+          <div className="flex flex-col gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleProceed}
+              disabled={!canProceed || pending}
+              aria-busy={pending}
+              className="bg-accent text-accent-foreground rounded-xl px-5 py-3 text-[14px] font-[700] cursor-pointer transition-all duration-150 whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              {proceedLabel}
+            </button>
+            {showSkipButton && (
+              <button
+                type="button"
+                className="rounded-xl border border-black/20 dark:border-border px-5 py-2 text-[12px] font-bold text-foreground cursor-pointer transition-colors hover:bg-muted/60 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Skip
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </>
