@@ -120,7 +120,7 @@ export default function BookingSidebar({
         gameStations: selectedDevices.map((d) => {
           return {
             playersCount: d.players,
-            stationId: d.stationId,
+            stationId: d.id,
           };
         }),
         playersCount: totalplayers,

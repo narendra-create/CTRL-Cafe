@@ -44,6 +44,7 @@ const SnacksClient = () => {
                   {...food}
                   key={food.id}
                   addButton
+                  quantity={singleItem?.quantity ?? 0}
                   loadingMode={index <= 2 ? "eager" : "lazy"}
                   onAdd={(_id, quantity) => {
                     if (singleItem) {
