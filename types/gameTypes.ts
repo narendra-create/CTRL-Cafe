@@ -18,15 +18,12 @@ export type DeviceWithSupportedGames = {
 
 export type gameCardProps = {
     id?: string;
-    gameId?: string;
+    gameApiId?: string;
     name: string;
     imageUrl: string;
     genre: string[];
     rating: number;
-    releaseYear: number;
+    releaseYear: string | null;
     parentPlatforms: string[];
     platforms: string[];
-    checked?: boolean;
-    onCheck?: (id: string, checked?: boolean) => void;
-    oncheck?: (id: string, checked?: boolean) => void;
 };
