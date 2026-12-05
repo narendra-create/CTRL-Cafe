@@ -57,6 +57,9 @@
 - [x] add a option to enter paid amount in offline bookings for better logging
 - [x] Create a function to get Ongoing slots and time left for admin only
 - [ ] Make a feature for users to add more stations or food items after seat is held or pending before payment 
+- [x] make route for getting games from rawg api
+- [x] wire up browsegames api in managegames page
+- [ ] save choosen games to database on submit
 
 ## Importent on 09/11/2026
 
@@ -127,6 +130,10 @@
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
 - [x] make a new button "Skip to snacks" when user has selected stations already
 - [x] Clear the foodItems after booking succeeds or cancelled
+- [ ] Complete manage games page
+- [ ] Add logic for choosing games, submit and page next or previous
+- [ ] add devices in managegames page
+- [ ] Hide or gray out games selection if admin hasen't selected device
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
