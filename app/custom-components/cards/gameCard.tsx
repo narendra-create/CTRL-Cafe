@@ -8,8 +8,6 @@ import { motion, AnimatePresence } from "motion/react";
 
 interface GameCardComponentProps extends Partial<gameCardProps> {
   game?: gameCardProps;
-  id?: string;
-  gameId?: string;
   checked?: boolean;
   onCheck?: (id: string, checked?: boolean) => void;
 }
@@ -23,7 +21,7 @@ const GameCard = (props: GameCardComponentProps, legacyGameId?: string) => {
     props.checked !== undefined ? props.checked : internalChecked;
   const cardId =
     props.id ??
-    props.gameId ??
+    props.gameApiId ??
     game?.id ??
     (typeof legacyGameId === "string" ? legacyGameId : "");
 
