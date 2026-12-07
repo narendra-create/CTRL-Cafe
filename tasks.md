@@ -134,6 +134,7 @@
 - [ ] Add logic for choosing games, submit and page next or previous
 - [ ] add devices in managegames page
 - [ ] Hide or gray out games selection if admin hasen't selected device
+- [ ] fix-- when gameCard flipped nothing shows
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
