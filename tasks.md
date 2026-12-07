@@ -72,7 +72,7 @@
 - [x] check if theme change button is still in dropdown
 - [x] complete second stage of homepage - Add filtergrid in homepage and detail card
 - [x] complete the hooksection in homepage
-- [ ] add gamecard into grid in add games card
+- [x] add gamecard into grid in add games card
 - [x] make device card
 - [x] Make foodItems card with image, name, description etc - see the fooditems table in schema file in src/db for more details.
 - [x] Make Game Card for showing game catalogue see schema file for more detail.
