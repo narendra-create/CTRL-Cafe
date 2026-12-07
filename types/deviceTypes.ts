@@ -1,4 +1,5 @@
 import { devices, gameStations } from "@/src/db/schema";
+import type { DeviceType } from "@/types/bookingTypes";
 
 export type deviceCardType = {
     id: string;
@@ -6,6 +7,19 @@ export type deviceCardType = {
     imageUrl: string;
     isNewDevice: boolean;
     units: string | number;
+};
+
+export type shortDeviceDetailsType = {
+    id: string;
+    name: string;
+    type: DeviceType;
+    stationsCount: number;
+};
+
+export type shortDeviceCardProps = {
+    isSelected: boolean;
+    onClick: (id: string) => void;
+    deviceDetails: shortDeviceDetailsType;
 };
 
 export type getDeviceInputType = {

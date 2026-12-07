@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CTRL CAFE: Manage games</title>
+<style>
+:root{color-scheme:light;--bg:#faf8f2;--sf:#fff;--sf2:#f1ede3;--tx:#1b1812;--mu:#6f6858;--ln:rgba(0,0,0,.15);--ac:#ffc72c;--acf:#14120e;--ok:#1f7a45;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14120e;--sf:#1d1a14;--sf2:#272319;--tx:#f3efe6;--mu:#a09886;--ln:rgba(255,255,255,.17);--ok:#5fd08a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14120e;--sf:#1d1a14;--sf2:#272319;--tx:#f3efe6;--mu:#a09886;--ln:rgba(255,255,255,.17);--ok:#5fd08a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 20px 0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:24px}
+.top h1{margin:0;font-size:26px;font-weight:650}
+.top p{margin:3px 0 0;color:var(--mu);font-size:14px}
+.tg{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:8px 12px;font-size:13px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:32px;align-items:start}
+.side{position:sticky;top:16px}
+.side h2,.mhead h2{margin:0;font-size:17px;font-weight:650}
+.hint{font-size:13.5px;color:var(--mu);margin:4px 0 14px}
+#devs{display:flex;flex-direction:column;gap:8px}
+.dev{display:flex;align-items:center;gap:12px;width:100%;padding:9px;border:1px solid var(--ln);background:var(--sf);border-radius:14px;text-align:left;transition:border-color .2s,background .2s,transform .12s}
+.dev:hover{background:var(--sf2)}
+.dev:active{transform:scale(.97)}
+.dev.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,var(--sf))}
+.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:var(--sf2);flex:none}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm b{font-weight:650}
+.nm small{color:var(--mu);font-size:12.5px}
+.tick{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ln);flex:none;color:var(--acf)}
+.on .tick{background:var(--ac);border-color:var(--ac)}
+.sfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13.5px;color:var(--mu)}
+.lnk{background:none;border:0;padding:0;text-decoration:underline;color:var(--tx)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:12px;border-bottom:2px solid var(--tx);margin-bottom:18px}
+.srch{display:flex;align-items:center;gap:8px;border:1px solid var(--tx);border-radius:10px;padding:0 10px;width:min(100%,260px);background:var(--sf)}
+.srch input{border:0;outline:0;background:none;padding:9px 0;width:100%}
+.srch svg{color:var(--mu);flex:none}
+.empty{border:1.5px dashed var(--ln);border-radius:18px;padding:80px 20px;text-align:center;color:var(--mu)}
+.empty b{display:block;color:var(--tx);font-size:17px;margin-bottom:4px}
+.arr{display:inline-block;font-size:30px;line-height:1;margin-bottom:10px;color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;min-height:212px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:34px 10px 14px;border:1px solid var(--ln);background:var(--sf);border-radius:14px;text-align:center;transition:border-color .2s,transform .12s,background .2s}
+.card:hover:not(:disabled){background:var(--sf2)}
+.card:active:not(:disabled){transform:scale(.97)}
+.card.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.card:disabled{opacity:.38;cursor:not-allowed}
+.card h3{margin:0;font-size:14.5px;line-height:1.25;font-weight:650}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chips span{border:1px solid var(--ln);border-radius:99px;padding:2px 8px;font:11px ui-monospace,Menlo,monospace}
+.meta{font:12px ui-monospace,Menlo,monospace;color:var(--mu)}
+.plat{margin-top:auto;font:11px ui-monospace,Menlo,monospace;color:var(--mu)}
+.cb{position:absolute;top:9px;right:9px;width:18px;height:18px;border:1.5px solid var(--mu);border-radius:5px;display:grid;place-items:center;color:var(--acf)}
+.on .cb{background:var(--ac);border-color:var(--ac)}
+.pill{position:absolute;top:9px;left:9px;font:600 11px ui-monospace,Menlo,monospace;color:var(--ok);border:1px solid currentColor;border-radius:99px;padding:1px 8px}
+.pager{display:flex;align-items:center;gap:18px;margin-top:22px}
+.pg{border:0;border-radius:99px;padding:9px 18px;background:var(--sf2)}
+.pg:disabled{opacity:.4;cursor:not-allowed}
+.pager u{font-family:ui-monospace,Menlo,monospace}
+.bar{position:sticky;bottom:0;z-index:5;margin:26px -20px 0;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.bar p{margin:0}
+.go{border:0;background:var(--ac);color:var(--acf);border-radius:12px;padding:12px 34px;font-weight:700}
+.go:disabled{background:var(--sf2);color:var(--mu);cursor:not-allowed}
+.panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--ln)}
+.panel p{margin:0 0 12px;min-height:44px}
+.panel .go{width:100%}
+.bar{display:none}
+@media(max-width:860px){.layout{grid-template-columns:1fr;gap:22px}.side{position:static}#devs{flex-direction:row;overflow-x:auto;padding-bottom:6px}.dev{min-width:210px;width:auto}.arr{transform:rotate(90deg)}.mhead{flex-wrap:wrap}.empty{padding:50px 20px}.bar{display:flex}.panel{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Manage games</h1>
+      <p>Choose the devices first, then the games they should offer.</p>
+    </div>
+    <button class="tg" id="tg" type="button"></button>
+  </header>
+  <div class="layout">
+    <aside class="side">
+      <h2>1. Devices</h2>
+      <p class="hint">Pick one or more. Chosen games are linked to every selected device.</p>
+      <div id="devs"></div>
+      <div class="sfoot"><span id="dc"></span><button class="lnk" id="clr" type="button">Clear</button></div>
+      <div class="panel"><p class="bt"></p><button class="go" type="button">Continue</button></div>
+    </aside>
+    <main>
+      <div class="mhead">
+        <h2>2. Browse games</h2>
+        <label class="srch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" placeholder="Search games" autocomplete="off" aria-label="Search games"></label>
+      </div>
+      <div id="out"></div>
+      <div class="pager" id="pager"></div>
+    </main>
+  </div>
+  <div class="bar"><p class="bt"></p><button class="go" type="button">Continue</button></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const sv=(p,s=22,w=1.8)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',pad:'<path d="M6 8h12a3 3 0 0 1 3 3.2l-.6 4.3a2.2 2.2 0 0 1-3.9 1L15 15H9l-1.5 1.5a2.2 2.2 0 0 1-3.9-1L3 11.2A3 3 0 0 1 6 8z"/><path d="M8 11v2M7 12h2"/>',vr:'<path d="M3 8h18v7a2 2 0 0 1-2 2h-3.5l-1.5-2.5h-4L8.5 17H5a2 2 0 0 1-2-2z"/>'};
+const CK='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const PL={PC:'PC',XB:'Xbox',PS:'PlayStation',VR:'VR'};
+const D=[{id:'pc',name:'PC',units:12,p:'PC',i:'monitor'},{id:'ps5',name:'PlayStation 5',units:4,p:'PS',i:'pad'},{id:'xbox',name:'Xbox Series X',units:2,p:'XB',i:'pad'},{id:'vr',name:'VR Zone',units:3,p:'VR',i:'vr'}];
+const G=`Resident Evil 4 Remake|Action,Horror|4.5|2023|PC,XB,PS|pc
+Elden Ring|RPG,Action|4.8|2022|PC,XB,PS|
+God of War Ragnarök|Action,Adventure|4.7|2022|PC,PS|ps5
+Forza Horizon 5|Racing,Open world|4.6|2021|PC,XB|xbox
+Beat Saber|Rhythm,VR|4.5|2019|PC,PS,VR|vr
+Valorant|Shooter,Tactical|4.3|2020|PC|pc
+EA Sports FC 25|Sports,Football|4.0|2024|PC,XB,PS|ps5,xbox
+Hades|Roguelike,Action|4.8|2020|PC,XB,PS|
+Cyberpunk 2077|RPG,Action|4.2|2020|PC,XB,PS|pc
+Gran Turismo 7|Racing,Simulation|4.4|2022|PS|ps5
+Halo Infinite|Shooter,Sci-fi|4.1|2021|PC,XB|
+Half-Life: Alyx|Shooter,VR|4.9|2020|PC,VR|vr
+Minecraft|Sandbox,Survival|4.7|2011|PC,XB,PS|pc,ps5,xbox
+Counter-Strike 2|Shooter,Tactical|4.4|2023|PC|pc
+Spider-Man 2|Action,Adventure|4.6|2023|PS|
+Mortal Kombat 1|Fighting,Action|4.2|2023|PC,XB,PS|
+Tekken 8|Fighting,Action|4.4|2024|PC,XB,PS|ps5
+Red Dead Redemption 2|Action,Western|4.8|2018|PC,XB,PS|
+Rocket League|Sports,Racing|4.3|2015|PC,XB,PS|pc,xbox
+SUPERHOT VR|Shooter,VR|4.5|2016|PC,PS,VR|
+Apex Legends|Shooter,Battle royale|4.2|2019|PC,XB,PS|pc
+It Takes Two|Co-op,Adventure|4.7|2021|PC,XB,PS|
+Starfield|RPG,Sci-fi|3.9|2023|PC,XB|xbox
+The Witcher 3|RPG,Open world|4.9|2015|PC,XB,PS|
+Need for Speed Unbound|Racing,Arcade|3.8|2022|PC,XB,PS|
+Pistol Whip|Rhythm,VR|4.3|2019|PC,VR|
+Street Fighter 6|Fighting,Arcade|4.5|2023|PC,XB,PS|
+Hogwarts Legacy|RPG,Adventure|4.3|2023|PC,XB,PS|
+NBA 2K25|Sports,Basketball|3.9|2024|PC,XB,PS|
+Fall Guys|Party,Platformer|4.1|2020|PC,XB,PS|`.split('\n').map((r,n)=>{const[a,b,c,d,e,f]=r.split('|');return{id:n,name:a,gen:b.split(','),r:c,y:d,p:e.split(','),l:f?f.split(','):[]}});
+const ds=new Set(),gs=new Set(),PER=12;let q='',pg=1;
+const ok=g=>D.some(d=>ds.has(d.id)&&g.p.includes(d.p));
+const card=g=>{
+  const on=gs.has(g.id)&&ok(g),can=ok(g),all=g.l.length&&[...ds].every(id=>g.l.includes(id));
+  return `<button type="button" class="card${on?' on':''}" data-id="${g.id}" aria-pressed="${on}" ${can?'':'disabled title="Not available on the selected devices"'}><span class="cb">${on?sv(CK,12,3.6):''}</span>${all?'<span class="pill">Linked</span>':''}<h3>${g.name}</h3><div class="chips">${g.gen.slice(0,2).map(x=>`<span>${x}</span>`).join('')}</div><div class="meta">★ ${g.r} | ${g.y}</div><div class="plat">${g.p.map(x=>PL[x]).join(' | ')}</div></button>`;
+};
+function draw(){
+  $('#devs').innerHTML=D.map(d=>{const on=ds.has(d.id);return `<button type="button" class="dev${on?' on':''}" aria-pressed="${on}" data-id="${d.id}"><span class="ic">${sv(IC[d.i])}</span><span class="nm"><b>${d.name}</b><small>${d.units} units</small></span><span class="tick">${on?sv(CK,14,3.2):''}</span></button>`}).join('');
+  $('#dc').textContent=ds.size?`${ds.size} of ${D.length} selected`:'None selected';
+  $('#clr').hidden=!ds.size;
+  const out=$('#out'),pager=$('#pager');
+  if(!ds.size){
+    out.innerHTML='<div class="empty"><span class="arr">←</span><b>Select a device first</b>Games appear here once at least one device is chosen.</div>';
+    pager.innerHTML='';
+  }else{
+    const list=G.filter(g=>g.name.toLowerCase().includes(q));
+    const pages=Math.max(1,Math.ceil(list.length/PER));
+    pg=Math.min(pg,pages);
+    const show=list.slice((pg-1)*PER,pg*PER);
+    out.innerHTML=show.length?`<div class="grid">${show.map(card).join('')}</div>`:'<div class="empty"><b>No games match</b>Try another name.</div>';
+    pager.innerHTML=`<button class="pg" data-n="-1" ${pg<2?'disabled':''}>‹ Previous</button><span><u>${pg}</u> to <u>${pages}</u></span><button class="pg" data-n="1" ${pg>=pages?'disabled':''}>Next ›</button>`;
+  }
+  const n=G.filter(g=>gs.has(g.id)&&ok(g)).length,names=D.filter(d=>ds.has(d.id)).map(d=>d.name).join(', ');
+  const msg=n?`<b>${n}</b> ${n==1?'game':'games'} for ${names}`:'<span style="color:var(--mu)">Select a device, then the games to link.</span>';document.querySelectorAll('.bt').forEach(el=>el.innerHTML=msg);
+  document.querySelectorAll('.go').forEach(b=>b.disabled=!n);
+}
+$('#devs').addEventListener('click',e=>{const b=e.target.closest('.dev');if(!b)return;const id=b.dataset.id;if(ds.has(id))ds.delete(id);else ds.add(id);draw()});
+$('#clr').onclick=()=>{ds.clear();draw()};
+$('#out').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b||b.disabled)return;const id=+b.dataset.id;if(gs.has(id))gs.delete(id);else gs.add(id);draw()});
+$('#pager').addEventListener('click',e=>{const b=e.target.closest('.pg');if(!b)return;pg+=+b.dataset.n;draw();window.scrollTo({top:0})});
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();pg=1;draw()};
+document.querySelectorAll('.go').forEach(b=>b.onclick=()=>{document.querySelectorAll('.bt').forEach(el=>el.textContent='Reference only. This opens the confirm step.');document.querySelectorAll('.go').forEach(x=>x.disabled=true);setTimeout(draw,2200)});
+const R=document.documentElement,dark=()=>R.dataset.theme?R.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const label=()=>{$('#tg').textContent=dark()?'Switch to light':'Switch to dark'};
+$('#tg').onclick=()=>{R.dataset.theme=dark()?'light':'dark';label()};
+label();draw();
+</script>
+</body>
+</html>
