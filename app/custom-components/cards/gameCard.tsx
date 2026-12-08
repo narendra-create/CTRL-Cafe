@@ -51,6 +51,7 @@ const GameCard = (props: GameCardComponentProps, legacyGameId?: string) => {
           alt="Poster"
           src={game?.imageUrl ?? "/game-card-placeholder.webp"}
           fill
+          sizes="(max-width: 767px) 168px, 360px"
           className="object-cover md:blur-xs"
         />
         {/* Black overlay */}
