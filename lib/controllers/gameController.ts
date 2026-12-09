@@ -1,3 +1,4 @@
+"use server";
 import { db } from "@/src/index";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { addGamesSchema, UnlinkGamesInput, unLinkGamesSchema, type addGamesInput } from "@/lib/validations/gamesValidation";
