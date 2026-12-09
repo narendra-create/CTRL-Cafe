@@ -140,6 +140,12 @@
 - [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
 - [ ] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
+- [ ] Make managefoods page
+- [ ] Connect backend controllers with manage foods page
+- [ ] Make ManageDevices page
+- [ ] connect controllers with managedevices
+- [ ] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
+- [ ] Make booking history page for admin where he sees past bookings and customer phone and name
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
