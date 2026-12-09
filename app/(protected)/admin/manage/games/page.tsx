@@ -199,8 +199,9 @@ const ManageGames = () => {
           </div>
         </section>
       </div>
-      <div className="sticky my-2 backdrop-blur-sm dark:backdrop-blur-xs z-100 bottom-0 bg-foreground/80 min-h-20 rounded-xl flex flex-col md:flex-row md:justify-between items-center md:px-20">
-        <div className="border-b text-background border-gray-500 flex justify-between mx-2 mt-2 pb-1.5 px-1 w-[20%] items-center">
+      {/* Bottom floating bar */}
+      <div className="sticky my-2 backdrop-blur-sm dark:backdrop-blur-xs z-100 bottom-0 bg-foreground/80 dark:bg-taupe-800/80 min-h-20 rounded-xl flex flex-col md:flex-row md:justify-between items-center md:px-20">
+        <div className="border-b text-background dark:text-foreground border-gray-500 flex justify-between mx-2 mt-2 pb-1.5 px-1 w-[20%] items-center">
           <p>
             <span>{selectedDevicesIds.length}</span> Devices • &nbsp;
             <span>{selectedGameIds.length}</span> Games Selected
@@ -221,7 +222,7 @@ const ManageGames = () => {
           <button
             onClick={() => setPage(Math.max(1, page - 1))}
             disabled={page === 1 || selectedDevicesIds.length === 0}
-            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background border border-background/80 bg-foreground/8 font-mono rounded-lg flex"
+            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex"
           >
             <ChevronsLeft />
             <span>{"Prev"}</span>
@@ -249,7 +250,7 @@ const ManageGames = () => {
             onClick={() =>
               setPage((prev) => Math.min(prev + 1, totalPagesCount ?? 1))
             }
-            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background border border-background/80 bg-foreground/8 font-mono rounded-lg flex"
+            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex"
           >
             <span>Next</span>
             <ChevronsRight />
