@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
         key: api_key,
         page: String(page),
         page_size: "20",
+        ordering: "-added"
     });
 
     if (search) {
