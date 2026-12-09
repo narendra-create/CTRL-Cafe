@@ -200,15 +200,15 @@ const ManageGames = () => {
         </section>
       </div>
       {/* Bottom floating bar */}
-      <div className="sticky my-2 backdrop-blur-sm dark:backdrop-blur-xs z-100 bottom-0 bg-foreground/80 dark:bg-taupe-800/80 min-h-20 rounded-xl flex flex-col md:flex-row md:justify-between items-center md:px-20">
-        <div className="border-b text-background dark:text-foreground border-gray-500 flex justify-between mx-2 mt-2 pb-1.5 px-1 w-[20%] items-center">
-          <p>
+      <div className="sticky my-2 backdrop-blur-sm dark:backdrop-blur-xs z-100 bottom-0 bg-foreground/80 dark:bg-taupe-800/80 md:min-h-20 rounded-xl flex flex-wrap md:flex-nowrap justify-between items-center gap-2 md:gap-0 overflow-hidden px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:px-20 md:py-0">
+        <div className="border-b text-background dark:text-foreground border-gray-500 flex justify-between gap-2 mx-0 mt-0 md:mx-2 md:mt-2 pb-1.5 px-1 w-full md:w-[20%] items-center">
+          <p className="text-xs md:text-sm flex-1">
             <span>{selectedDevicesIds.length}</span> Devices • &nbsp;
             <span>{selectedGameIds.length}</span> Games Selected
           </p>
           {selectedDevicesIds.length > 0 && (
             <button
-              className="hover:text-destructive focus:text-destructive font-medium"
+              className="hover:text-destructive focus:text-destructive font-medium text-xs md:text-base py-1 px-1.5 md:p-0 shrink-0"
               onClick={() => {
                 setselectedDevicesIds([]);
                 setselectedGameIds([]);
@@ -218,16 +218,16 @@ const ManageGames = () => {
             </button>
           )}
         </div>
-        <div className="flex items-center justify-center gap-3 my-3">
+        <div className="flex items-center justify-between sm:justify-center gap-2 md:gap-3 my-0 md:my-3 w-full sm:w-auto">
           <button
             onClick={() => setPage(Math.max(1, page - 1))}
             disabled={page === 1 || selectedDevicesIds.length === 0}
-            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex"
+            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-sm md:text-base text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex items-center"
           >
-            <ChevronsLeft />
+            <ChevronsLeft className="size-4 md:size-6" />
             <span>{"Prev"}</span>
           </button>
-          <p className="align-middle text-center font-sans mx-2 text-amber-500 dark:text-amber-700 font-bold">
+          <p className="align-middle text-center font-sans mx-1 md:mx-2 text-xs md:text-base text-amber-500 dark:text-amber-700 font-bold whitespace-nowrap">
             <span>PAGE</span>{" "}
             <span className="underline-offset-4 underline">{page}</span>{" "}
             <span>OF</span>
@@ -250,17 +250,17 @@ const ManageGames = () => {
             onClick={() =>
               setPage((prev) => Math.min(prev + 1, totalPagesCount ?? 1))
             }
-            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex"
+            className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-sm md:text-base text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex items-center"
           >
             <span>Next</span>
-            <ChevronsRight />
+            <ChevronsRight className="size-4 md:size-6" />
           </button>
         </div>
         <button
           disabled={
             selectedDevicesIds.length === 0 || selectedGameIds.length === 0
           }
-          className="text-accent-foreground disabled:bg-amber-300/50 disabled:cursor-not-allowed font-semibold text-[16px] font-mono bg-accent/90 rounded-2xl h-[3em] w-[8em] px-3 py-1 hover:bg-accent border border-accent/90 hover:dark:border-amber-100 hover:border-amber-950"
+          className="text-accent-foreground disabled:bg-amber-300/50 disabled:cursor-not-allowed font-semibold text-[16px] font-mono bg-accent/90 rounded-2xl h-11 sm:h-[3em] w-full sm:w-[8em] px-3 py-1 hover:bg-accent border border-accent/90 hover:dark:border-amber-100 hover:border-amber-950"
         >
           Link Games
         </button>
