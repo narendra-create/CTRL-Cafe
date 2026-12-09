@@ -59,7 +59,7 @@
 - [ ] Make a feature for users to add more stations or food items after seat is held or pending before payment 
 - [x] make route for getting games from rawg api
 - [x] wire up browsegames api in managegames page
-- [ ] save choosen games to database on submit
+- [x] save choosen games to database on submit
 - [x] Change schema to take array of genre instead of one
 - [x] Fix id undefined type error in gamecard
 
@@ -133,12 +133,13 @@
 - [x] make a new button "Skip to snacks" when user has selected stations already
 - [x] Clear the foodItems after booking succeeds or cancelled
 - [x] Complete manage games page
-- [ ] Add logic for choosing games, submit and page next or previous
+- [x] Add logic for choosing games, submit and page next or previous
 - [x] add devices in managegames page
 - [x] Hide or gray out games selection if admin hasen't selected device
 - [ ] fix-- when gameCard flipped nothing shows
 - [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
+- [ ] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
