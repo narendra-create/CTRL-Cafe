@@ -60,6 +60,8 @@
 - [x] make route for getting games from rawg api
 - [x] wire up browsegames api in managegames page
 - [ ] save choosen games to database on submit
+- [x] Change schema to take array of genre instead of one
+- [x] Fix id undefined type error in gamecard
 
 ## Importent on 09/11/2026
 
