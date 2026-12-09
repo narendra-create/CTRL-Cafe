@@ -11,6 +11,7 @@ import { DeviceWithStations } from "@/types/deviceTypes";
 import ShortDeviceCard from "@/app/custom-components/cards/shortDeviceCard";
 import { DeviceType } from "@/types/bookingTypes";
 import { useDebounce } from "@/lib/utils/hooks";
+import { linkGames } from "@/lib/controllers/gameController";
 
 type BrowseGamesResponse = {
   count: number;
@@ -19,27 +20,39 @@ type BrowseGamesResponse = {
   results: RawgGame[];
 };
 
+interface GamesPayloadType {
+  gameName: string;
+  gameGenre: string[];
+  imageUrl: string;
+  releaseYear: number | null;
+}
+
+export type SelectedGamesStateType = GamesPayloadType & { rawgGameId?: string };
+
 const ManageGames = () => {
   const [page, setPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState("");
   const [searchExact, setSearchExact] = useState(false);
   const [searchPrecise, setSearchPrecise] = useState(false);
   const [games, setGames] = useState<gameCardProps[]>([]);
   const [hasNext, setHasNext] = useState(false);
   const [hasPrevious, setHasPrevious] = useState(false);
   const [totalPagesCount, setTotalPagesCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [gamesLoading, setGamesLoading] = useState(false);
+  const [gameLinkingLoading, setgameLinkingLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedGameIds, setselectedGameIds] = useState<string[]>([]);
+  const [selectedGames, setselectedGames] = useState<SelectedGamesStateType[]>(
+    [],
+  );
   const [selectedDevicesIds, setselectedDevicesIds] = useState<string[]>([]);
   const [Devices, setDevices] = useState<DeviceWithStations[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 500);
 
+  // For reseting page to 1 when user searched a game to avoid page 40 while available pages are 5
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, searchExact, searchPrecise]);
-
+  // Fetching devices
   useEffect(() => {
     (async () => {
       const result = await getDevices();
@@ -50,11 +63,12 @@ const ManageGames = () => {
       setDevices(result.data);
     })();
   }, []);
+  // Fetching games
   useEffect(() => {
     const controller = new AbortController();
 
     async function load() {
-      setLoading(true);
+      setGamesLoading(true);
       setError(null);
       try {
         const qs = new URLSearchParams({ page: String(page) });
@@ -84,7 +98,7 @@ const ManageGames = () => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError("Could not load games. Try again.");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setGamesLoading(false);
       }
     }
 
@@ -92,10 +106,47 @@ const ManageGames = () => {
     return () => controller.abort(); // cancels the old request when inputs change
   }, [page, debouncedSearch, searchExact, searchPrecise]);
 
-  function handleGameChecked(id: string, checked: boolean | undefined) {
-    setselectedGameIds((prev) =>
-      checked ? [...prev, id] : prev.filter((sg) => sg !== id),
+  function handleGameChecked(
+    gameDetails: SelectedGamesStateType,
+    checked: boolean | undefined,
+  ) {
+    setselectedGames((prev) =>
+      checked
+        ? [...prev, gameDetails]
+        : prev.filter((sg) => sg.rawgGameId !== gameDetails.rawgGameId),
     );
+  }
+
+  async function linkGamesWithDevices() {
+    setgameLinkingLoading(true);
+    try {
+      const result = await linkGames({
+        deviceIds: selectedDevicesIds,
+        games: selectedGames,
+      });
+      if (!result.success) {
+        toast.add({
+          type: "error",
+          description: result.message!,
+        });
+        setError(result.message!);
+        return;
+      }
+      toast.add({
+        type: "success",
+        title: "Games Linked",
+        description:
+          "Selected Games have successfully linked with Selected Devices",
+      });
+    } catch (err) {
+      toast.add({
+        type: "error",
+        description: "Server Error",
+      });
+      setError("Server Error");
+    } finally {
+      setgameLinkingLoading(false);
+    }
   }
 
   return (
@@ -168,7 +219,7 @@ const ManageGames = () => {
                   Please select at least one device to add games.
                 </p>
               </section>
-            ) : loading ? (
+            ) : gamesLoading ? (
               Array.from({ length: 8 }).map((_, index) => (
                 <div
                   key={index}
@@ -204,14 +255,14 @@ const ManageGames = () => {
         <div className="border-b text-background dark:text-foreground border-gray-500 flex justify-between gap-2 mx-0 mt-0 md:mx-2 md:mt-2 pb-1.5 px-1 w-full md:w-[20%] items-center">
           <p className="text-xs md:text-sm flex-1">
             <span>{selectedDevicesIds.length}</span> Devices • &nbsp;
-            <span>{selectedGameIds.length}</span> Games Selected
+            <span>{selectedGames.length}</span> Games Selected
           </p>
           {selectedDevicesIds.length > 0 && (
             <button
               className="hover:text-destructive focus:text-destructive font-medium text-xs md:text-base py-1 px-1.5 md:p-0 shrink-0"
               onClick={() => {
                 setselectedDevicesIds([]);
-                setselectedGameIds([]);
+                setselectedGames([]);
               }}
             >
               Clear All
@@ -258,8 +309,9 @@ const ManageGames = () => {
         </div>
         <button
           disabled={
-            selectedDevicesIds.length === 0 || selectedGameIds.length === 0
+            selectedDevicesIds.length === 0 || selectedGames.length === 0
           }
+          onClick={linkGamesWithDevices}
           className="text-accent-foreground disabled:bg-amber-300/50 disabled:cursor-not-allowed font-semibold text-[16px] font-mono bg-accent/90 rounded-2xl h-11 sm:h-[3em] w-full sm:w-[8em] px-3 py-1 hover:bg-accent border border-accent/90 hover:dark:border-amber-100 hover:border-amber-950"
         >
           Link Games

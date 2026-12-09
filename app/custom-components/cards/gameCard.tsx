@@ -5,32 +5,36 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Star } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
+import type { SelectedGamesStateType } from "@/app/(protected)/admin/manage/games/page";
 
 interface GameCardComponentProps extends Partial<gameCardProps> {
-  game?: gameCardProps;
+  game: gameCardProps;
   checked?: boolean;
-  onCheck?: (id: string, checked?: boolean) => void;
+  onCheck?: (gameDetails: SelectedGamesStateType, checked?: boolean) => void;
 }
 
-const GameCard = (props: GameCardComponentProps, legacyGameId?: string) => {
+const GameCard = (props: GameCardComponentProps) => {
   const [flipped, setflipped] = useState(false);
   const [internalChecked, setInternalChecked] = useState(false);
 
-  const game = props.game ?? props;
+  const game = props.game;
   const isChecked =
     props.checked !== undefined ? props.checked : internalChecked;
-  const cardId =
-    props.id ??
-    props.gameApiId ??
-    game?.id ??
-    (typeof legacyGameId === "string" ? legacyGameId : "");
+  const cardId = game.id;
 
   const handleCardClick = () => {
     const nextChecked = !isChecked;
     if (props.checked === undefined) {
       setInternalChecked(nextChecked);
     }
-    props.onCheck?.(cardId, nextChecked);
+    const payload: SelectedGamesStateType = {
+      rawgGameId: game.gameApiId,
+      gameGenre: game.genre,
+      gameName: game.name,
+      imageUrl: game.imageUrl,
+      releaseYear: Number(game.releaseYear),
+    };
+    props.onCheck?.(payload, nextChecked);
   };
 
   return (
