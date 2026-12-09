@@ -37,6 +37,9 @@ const GameCard = (props: GameCardComponentProps) => {
     props.onCheck?.(payload, nextChecked);
   };
 
+  const displayedParentPlatforms = game.parentPlatforms?.slice(0, 3) ?? [];
+  const hasMoreParentPlatforms = (game.parentPlatforms?.length ?? 0) > 3;
+
   return (
     <motion.section
       whileHover={{ y: -3 }}
@@ -47,7 +50,7 @@ const GameCard = (props: GameCardComponentProps) => {
         damping: 20,
       }}
       onClick={handleCardClick}
-      className="relative shadow-[0_3px_10px_rgb(0,0,0,0.2)] dark:shadow-[0_3px_10px_rgba(255,255,255,0.2)] w-42 h-80 md:w-90 md:h-145 rounded-xl overflow-hidden flex flex-col items-center justify-center p-4 text-white select-none"
+      className="relative shadow-[0_3px_10px_rgb(0,0,0,0.2)] dark:shadow-[0_3px_10px_rgba(255,255,255,0.2)] w-42 h-80 md:w-90 md:h-145 rounded-xl overflow-hidden flex flex-col items-center justify-between p-3 md:p-4 text-white select-none"
     >
       {/* Background Image */}
       <div className="absolute inset-0 z-0">
@@ -71,8 +74,8 @@ const GameCard = (props: GameCardComponentProps) => {
       />
 
       {/* Top content section */}
-      <div className="relative z-30">
-        <h3 className="font-heading tracking-wide text-lg md:text-3xl line-clamp-3 font-medium text-center text-[18px]">
+      <div className="relative z-30 flex min-h-0 w-full flex-1 flex-col items-center justify-center pt-5 md:pt-8">
+        <h3 className="font-heading w-full tracking-wide text-base leading-snug md:text-3xl md:leading-tight line-clamp-2 md:line-clamp-3 font-medium text-center wrap-break-word">
           {game.name}
         </h3>
         <AnimatePresence mode="wait" initial={false}>
@@ -86,10 +89,10 @@ const GameCard = (props: GameCardComponentProps) => {
                 duration: 0.2,
                 ease: "easeInOut",
               }}
-              className="flex flex-col items-center justify-center"
+              className="flex w-full flex-col items-center justify-center"
             >
               {/* Genre Pills */}
-              <div className="mt-2 flex w-fit items-center gap-2.5 text-center lowercase text-white/70">
+              <div className="mt-1.5 md:mt-2 flex max-w-full flex-wrap items-center justify-center gap-1.5 md:gap-2.5 text-center lowercase text-white/70">
                 {game?.genre?.map((g) => (
                   <span
                     key={g}
@@ -101,7 +104,7 @@ const GameCard = (props: GameCardComponentProps) => {
               </div>
 
               {/* Rating and release year */}
-              <div className="mt-5 flex items-center justify-center gap-2.5 md:gap-5">
+              <div className="mt-3 md:mt-5 flex items-center justify-center gap-2.5 md:gap-5">
                 <div className="flex items-center justify-center gap-1">
                   <Star
                     size={20}
@@ -134,9 +137,9 @@ const GameCard = (props: GameCardComponentProps) => {
                 stiffness: 350,
                 damping: 25,
               }}
-              className="mt-5 flex max-h-25 flex-wrap items-center justify-center gap-2.5 overflow-y-auto md:max-h-80"
+              className="mt-3 md:mt-5 flex max-h-36 flex-wrap items-center justify-center gap-2 overflow-y-auto md:max-h-80 md:gap-2.5"
             >
-              {props.platforms?.map((platform) => (
+              {game.platforms?.map((platform) => (
                 <span
                   key={platform}
                   className="w-fit hover:bg-white/10 transition-colors ease-out duration-200 rounded-xl border border-white/5 bg-white/30 px-2 py-1.5 text-center font-heading text-xs font-semibold text-white md:text-lg"
@@ -150,7 +153,7 @@ const GameCard = (props: GameCardComponentProps) => {
       </div>
 
       {/* Bottom section */}
-      <div className="absolute z-50 bottom-5 flex flex-col gap-4">
+      <div className="relative z-30 flex w-full shrink-0 flex-col items-center gap-2 pt-2 pb-1 md:gap-4 md:pt-3 md:pb-2">
         <AnimatePresence initial={false}>
           {!flipped && (
             <motion.div
@@ -164,20 +167,23 @@ const GameCard = (props: GameCardComponentProps) => {
                   ease: "easeIn",
                 },
               }}
-              className="mx-auto flex max-w-[80%] flex-wrap items-center justify-center gap-1 whitespace-nowrap md:mx-0 md:max-w-none md:flex-nowrap md:gap-3"
+              className="flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 md:gap-x-3 md:gap-y-1"
             >
-              {game.parentPlatforms?.map((platform, index) => (
+              {displayedParentPlatforms.map((platform, index) => (
                 <span
                   key={platform}
-                  className="font-heading text-[11px] font-medium text-white/60 md:flex md:items-center md:text-sm"
+                  className="inline-flex items-center font-heading text-[11px] font-medium text-white/60 md:text-sm"
                 >
                   {index > 0 && (
                     <>
                       <span className="mr-3 hidden md:inline">|</span>
-                      <span className="md:hidden">•</span>
+                      <span className="mr-1.5 md:hidden">•</span>
                     </>
                   )}
                   {platform}
+                  {index === displayedParentPlatforms.length - 1 &&
+                    hasMoreParentPlatforms &&
+                    "..."}
                 </span>
               ))}
             </motion.div>
