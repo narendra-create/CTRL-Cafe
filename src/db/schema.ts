@@ -450,8 +450,9 @@ export const bookings = pgTable("bookings", {
 
 export const availableGames = pgTable("available_games", {
     id: uuid("id").defaultRandom().primaryKey(),
+    rawgGameId: text("rawgGameId"),
     gameName: text("game_name").notNull().unique(),
-    gameGenre: text("game_genre"),
+    gameGenre: text("game_genre").array().notNull().default(sql`'{}'::text[]`),
     imageUrl: text("image_url").notNull(),
     releaseYear: integer("release_year"),
 },
