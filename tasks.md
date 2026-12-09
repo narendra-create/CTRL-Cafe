@@ -130,12 +130,12 @@
 - [ ] Make texts of navbar and avatarDropdown black when user visits dashboard
 - [x] make a new button "Skip to snacks" when user has selected stations already
 - [x] Clear the foodItems after booking succeeds or cancelled
-- [ ] Complete manage games page
+- [x] Complete manage games page
 - [ ] Add logic for choosing games, submit and page next or previous
-- [ ] add devices in managegames page
-- [ ] Hide or gray out games selection if admin hasen't selected device
+- [x] add devices in managegames page
+- [x] Hide or gray out games selection if admin hasen't selected device
 - [ ] fix-- when gameCard flipped nothing shows
-- [ ] Fix -- Games are still old when page changed
+- [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
 
 ## Functions/APIs for rate Limiting
