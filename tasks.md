@@ -136,7 +136,7 @@
 - [x] Add logic for choosing games, submit and page next or previous
 - [x] add devices in managegames page
 - [x] Hide or gray out games selection if admin hasen't selected device
-- [ ] fix-- when gameCard flipped nothing shows
+- [x] fix-- when gameCard flipped nothing shows
 - [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
 - [ ] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
