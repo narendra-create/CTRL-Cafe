@@ -54,11 +54,16 @@ export const getDeviceGames = async (): Promise<{
             deviceName: devices.deviceName,
             type: devices.type,
             supportsFiltering: devices.supportsFiltering,
-            installedGames: sql<string[]>`
-            COALESCE(
-            array_remove(array_agg(${availableGames.gameName}), NULL),
-            ARRAY[]::text[]
-          )`
+            installedGames: sql<Array<{ id: string; rawgGameId: string | null }>>`
+             COALESCE(
+                json_agg(
+                json_build_object(
+                'id', ${availableGames.id},
+                'rawgGameId', ${availableGames.rawgGameId}
+                )
+            ) FILTER (WHERE ${availableGames.id} IS NOT NULL),
+            '[]'::json
+            )`
         })
             .from(devices)
             .leftJoin(deviceGames, eq(devices.id, deviceGames.deviceId))
