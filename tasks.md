@@ -142,6 +142,7 @@
 - [x] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
 - [ ] Make managefoods page
 - [ ] Connect backend controllers with manage foods page
+- [ ] Make Unlinking Feature on manageGames page (give admin a select box where he can choose if he wants to link the game or unlink, handle gray out logic conditionally)
 - [ ] Make ManageDevices page
 - [ ] connect controllers with managedevices
 - [ ] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
