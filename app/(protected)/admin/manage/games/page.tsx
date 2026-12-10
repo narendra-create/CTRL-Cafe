@@ -5,13 +5,16 @@ import type { RawgGame } from "@/types/rawgApiTypes";
 import { mapRawgGame } from "@/lib/utils/gamesMapper";
 import GameCard from "@/app/custom-components/cards/gameCard";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
-import { getDevices } from "@/lib/controllers/deviceController";
 import { toast } from "@/components/ui/toast";
-import { DeviceWithStations } from "@/types/deviceTypes";
+import type { DeviceWithInstalledGames } from "@/types/gameTypes";
 import ShortDeviceCard from "@/app/custom-components/cards/shortDeviceCard";
-import { DeviceType } from "@/types/bookingTypes";
+import type { DeviceType } from "@/types/bookingTypes";
 import { useDebounce } from "@/lib/utils/hooks";
-import { linkGames } from "@/lib/controllers/gameController";
+import {
+  getDeviceGames,
+  getLinkedGames,
+  linkGames,
+} from "@/lib/controllers/gameController";
 
 type BrowseGamesResponse = {
   count: number;
@@ -44,7 +47,7 @@ const ManageGames = () => {
     [],
   );
   const [selectedDevicesIds, setselectedDevicesIds] = useState<string[]>([]);
-  const [Devices, setDevices] = useState<DeviceWithStations[]>([]);
+  const [Devices, setDevices] = useState<DeviceWithInstalledGames[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 500);
 
@@ -55,7 +58,7 @@ const ManageGames = () => {
   // Fetching devices
   useEffect(() => {
     (async () => {
-      const result = await getDevices();
+      const result = await getDeviceGames();
       if (!result.success || !result.data) {
         toast.add({ type: "error", description: result.message! });
         return;
@@ -149,6 +152,28 @@ const ManageGames = () => {
     }
   }
 
+  function CheckIfAlreadyLinked(
+    Id: string,
+    type: "deviceCard" | "gameCard",
+  ): boolean {
+    if (type === "gameCard") {
+      if (selectedDevicesIds.length === 0) return false;
+      const isLinked = Devices.some(
+        (d) =>
+          selectedDevicesIds.includes(d.id) &&
+          d.installedGames.some((ig) => ig.rawgGameId === Id),
+      );
+      return isLinked;
+    }
+
+    const device = Devices.find((d) => d.id === Id);
+    if (!device || selectedGames.length === 0) return false;
+    const isLinked = selectedGames.every((sg) =>
+      device.installedGames.some((ig) => ig.rawgGameId === sg.rawgGameId),
+    );
+    return isLinked;
+  }
+
   return (
     <main className="flex flex-col mt-23 md:mt-28 px-1 md:px-25">
       <section className="mb-8 px-2 md:px-0">
@@ -174,14 +199,16 @@ const ManageGames = () => {
             {Devices.length > 0 &&
               Devices.map((d) => {
                 const isDeviceSelected = selectedDevicesIds.includes(d.id);
+                const isDisabled = CheckIfAlreadyLinked(d.id, "deviceCard");
                 return (
                   <ShortDeviceCard
                     deviceDetails={{
                       id: d.id,
                       name: d.deviceName,
-                      stationsCount: d.game_stations.length,
+                      installedGamesCount: d.installedGames.length,
                       type: d.type.toUpperCase() as DeviceType,
                     }}
+                    disabled={isDisabled}
                     isSelected={isDeviceSelected}
                     key={d.id}
                     onClick={(id) => {
@@ -242,8 +269,16 @@ const ManageGames = () => {
               games &&
               games.length > 0 &&
               games.map((g) => {
+                const isDisabled = g.gameApiId
+                  ? CheckIfAlreadyLinked(g.gameApiId, "gameCard")
+                  : false;
                 return (
-                  <GameCard game={g} key={g.id} onCheck={handleGameChecked} />
+                  <GameCard
+                    game={g}
+                    key={g.id}
+                    onCheck={handleGameChecked}
+                    disabled={isDisabled}
+                  />
                 );
               })
             )}

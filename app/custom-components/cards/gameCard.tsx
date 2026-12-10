@@ -6,11 +6,14 @@ import { Star } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import type { SelectedGamesStateType } from "@/app/(protected)/admin/manage/games/page";
+import { cn } from "@/lib/utils";
 
 interface GameCardComponentProps extends Partial<gameCardProps> {
   game: gameCardProps;
   checked?: boolean;
   onCheck?: (gameDetails: SelectedGamesStateType, checked?: boolean) => void;
+  disabled?: boolean;
+  disbled?: boolean;
 }
 
 const GameCard = (props: GameCardComponentProps) => {
@@ -20,9 +23,10 @@ const GameCard = (props: GameCardComponentProps) => {
   const game = props.game;
   const isChecked =
     props.checked !== undefined ? props.checked : internalChecked;
-  const cardId = game.id;
+  const disabled = props.disabled ?? props.disbled ?? false;
 
   const handleCardClick = () => {
+    if (disabled) return;
     const nextChecked = !isChecked;
     if (props.checked === undefined) {
       setInternalChecked(nextChecked);
@@ -42,39 +46,69 @@ const GameCard = (props: GameCardComponentProps) => {
 
   return (
     <motion.section
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.96 }}
+      aria-disabled={disabled}
+      whileHover={disabled ? undefined : { y: -3 }}
+      whileTap={disabled ? undefined : { scale: 0.96 }}
       transition={{
         type: "spring",
         stiffness: 500,
         damping: 20,
       }}
-      onClick={handleCardClick}
-      className="relative shadow-[0_3px_10px_rgb(0,0,0,0.2)] dark:shadow-[0_3px_10px_rgba(255,255,255,0.2)] w-42 h-80 md:w-90 md:h-145 rounded-xl overflow-hidden flex flex-col items-center justify-between p-3 md:p-4 text-white select-none"
+      onClick={disabled ? undefined : handleCardClick}
+      className={cn(
+        "relative shadow-[0_3px_10px_rgb(0,0,0,0.2)] dark:shadow-[0_3px_10px_rgba(255,255,255,0.2)] w-42 h-80 md:w-90 md:h-145 rounded-xl overflow-hidden flex flex-col items-center justify-between p-3 md:p-4 select-none transition-all duration-200",
+        disabled
+          ? "cursor-not-allowed text-zinc-200 border border-zinc-600/50"
+          : "cursor-pointer text-white",
+      )}
     >
       {/* Background Image */}
-      <div className="absolute inset-0 z-0">
+      <div className={cn("absolute inset-0 z-0", disabled && "grayscale")}>
         <Image
           alt="Poster"
           src={game?.imageUrl ?? "/game-card-placeholder.webp"}
           fill
           sizes="(max-width: 767px) 168px, 360px"
-          className="object-cover md:blur-xs"
+          className={cn(
+            "object-cover md:blur-xs transition-opacity duration-200",
+            disabled && "opacity-40",
+          )}
         />
         {/* Black overlay */}
-        <div className="absolute inset-0 bg-black/60 z-10 pointer-events-none" />
+        <div
+          className={cn(
+            "absolute inset-0 z-10 pointer-events-none transition-colors duration-200",
+            disabled ? "bg-zinc-900/75" : "bg-black/60",
+          )}
+        />
       </div>
+
+      {disabled && (
+        <span className="absolute left-3 top-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300 backdrop-blur-sm md:text-xs">
+          <span
+            className="size-1.5 rounded-full bg-emerald-400"
+            aria-hidden="true"
+          />
+          Linked
+        </span>
+      )}
 
       <Checkbox
         checked={isChecked}
-        className="
-        absolute md:w-7 md:h-7 right-3 top-3 z-40 pointer-events-none data-checked:bg-yellow-500
-         data-checked:text-black  [&_svg]:size-8
-          [&_svg]:stroke-5"
+        disabled={disabled}
+        className={cn(
+          "absolute md:w-7 md:h-7 right-3 top-3 z-40 pointer-events-none data-checked:bg-yellow-500 data-checked:text-black [&_svg]:size-8 [&_svg]:stroke-5",
+          disabled && "grayscale",
+        )}
       />
 
       {/* Top content section */}
-      <div className="relative z-30 flex min-h-0 w-full flex-1 flex-col items-center justify-center pt-5 md:pt-8">
+      <div
+        className={cn(
+          "relative z-30 flex min-h-0 w-full flex-1 flex-col items-center justify-center pt-5 md:pt-8",
+          disabled && "grayscale",
+        )}
+      >
         <h3 className="font-heading w-full tracking-wide text-base leading-snug md:text-3xl md:leading-tight line-clamp-2 md:line-clamp-3 font-medium text-center wrap-break-word">
           {game.name}
         </h3>
@@ -153,7 +187,12 @@ const GameCard = (props: GameCardComponentProps) => {
       </div>
 
       {/* Bottom section */}
-      <div className="relative z-30 flex w-full shrink-0 flex-col items-center gap-2 pt-2 pb-1 md:gap-4 md:pt-3 md:pb-2">
+      <div
+        className={cn(
+          "relative z-30 flex w-full shrink-0 flex-col items-center gap-2 pt-2 pb-1 md:gap-4 md:pt-3 md:pb-2",
+          disabled && "grayscale",
+        )}
+      >
         <AnimatePresence initial={false}>
           {!flipped && (
             <motion.div
