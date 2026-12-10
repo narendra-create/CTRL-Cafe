@@ -5,7 +5,10 @@ export type DeviceWithInstalledGames = {
     deviceName: string;
     type: (typeof devices.$inferSelect)["type"]; // "console" | "pc" | "arcade" | "vr"
     supportsFiltering: boolean | null;
-    installedGames: string[];
+    installedGames: Array<{
+        id: string;
+        rawgGameId: string | null;
+    }>;
 };
 
 export type DeviceWithSupportedGames = {

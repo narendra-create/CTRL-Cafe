@@ -13,13 +13,15 @@ export type shortDeviceDetailsType = {
     id: string;
     name: string;
     type: DeviceType;
-    stationsCount: number;
+    stationsCount?: number;
+    installedGamesCount?: number;
 };
 
 export type shortDeviceCardProps = {
     isSelected: boolean;
     onClick: (id: string) => void;
     deviceDetails: shortDeviceDetailsType;
+    disabled?: boolean;
 };
 
 export type getDeviceInputType = {
