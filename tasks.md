@@ -117,7 +117,7 @@
 - [x] Make Booking Ticket Scanner page for admin
 - [x] Update booking Details response object acording to ticket card
 - [x] Fix the both copy button checked upon pressing one issue
-- [ ] Add retry booking feature in frontend
+- [x] Add retry booking feature in frontend
 - [x] Wire up rewards page
 - [x] Add a input for redeem code on book page
 - [x] send redeemcode with booking function when provided
