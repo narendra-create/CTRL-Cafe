@@ -4,6 +4,7 @@ import type { gameCardProps } from "@/types/gameTypes";
 export function mapRawgGame(rg: RawgGame): gameCardProps {
     return {
         id: String(rg.id),
+        gameApiId: String(rg.id),
         name: rg.name,
         imageUrl: rg.background_image ?? "/game-card-placeholder.webp",
         genre: rg.genres.map((g) => g.name),
