@@ -139,7 +139,7 @@
 - [x] fix-- when gameCard flipped nothing shows
 - [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
-- [ ] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
+- [x] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
 - [ ] Make managefoods page
 - [ ] Connect backend controllers with manage foods page
 - [ ] Make ManageDevices page
