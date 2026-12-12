@@ -13,7 +13,7 @@ interface GameCardComponentProps extends Partial<gameCardProps> {
   checked?: boolean;
   onCheck?: (gameDetails: SelectedGamesStateType, checked?: boolean) => void;
   disabled?: boolean;
-  disbled?: boolean;
+  action?: "link" | "unlink";
 }
 
 const GameCard = (props: GameCardComponentProps) => {
@@ -23,7 +23,7 @@ const GameCard = (props: GameCardComponentProps) => {
   const game = props.game;
   const isChecked =
     props.checked !== undefined ? props.checked : internalChecked;
-  const disabled = props.disabled ?? props.disbled ?? false;
+  const disabled = props.disabled ?? props.disabled ?? false;
 
   const handleCardClick = () => {
     if (disabled) return;
@@ -83,14 +83,24 @@ const GameCard = (props: GameCardComponentProps) => {
         />
       </div>
 
-      {disabled && (
-        <span className="absolute left-3 top-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300 backdrop-blur-sm md:text-xs">
+      {disabled && props.action === "unlink" ? (
+        <span className="absolute left-3 top-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-red-400/40 bg-red-500/20 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-red-300 backdrop-blur-sm md:text-xs">
           <span
-            className="size-1.5 rounded-full bg-emerald-400"
+            className="size-1.5 rounded-full bg-red-400"
             aria-hidden="true"
           />
-          Linked
+          Not Linked
         </span>
+      ) : (
+        disabled && (
+          <span className="absolute left-3 top-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-300 backdrop-blur-sm md:text-xs">
+            <span
+              className="size-1.5 rounded-full bg-emerald-400"
+              aria-hidden="true"
+            />
+            Linked
+          </span>
+        )
       )}
 
       <Checkbox

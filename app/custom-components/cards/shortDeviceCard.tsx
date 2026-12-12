@@ -26,6 +26,7 @@ const ShortDeviceCard = ({
   onClick,
   deviceDetails,
   disabled = false,
+  action = "link",
 }: shortDeviceCardProps) => {
   const DeviceIcon = DEVICE_ICON_MAP[deviceDetails.type] ?? Gamepad2;
   const hasInstalledGamesCount =
@@ -111,7 +112,7 @@ const ShortDeviceCard = ({
         )}
       </span>
 
-      {disabled && (
+      {disabled && action === "link" ? (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
           <span
             className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
@@ -119,6 +120,16 @@ const ShortDeviceCard = ({
           />
           Linked
         </span>
+      ) : (
+        disabled && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-500/35 bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-300">
+            <span
+              className="size-1.5 rounded-full bg-red-500 dark:bg-red-400"
+              aria-hidden="true"
+            />
+            Not Linked
+          </span>
+        )
       )}
 
       <span

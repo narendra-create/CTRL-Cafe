@@ -14,6 +14,7 @@ import {
   getDeviceGames,
   getLinkedGames,
   linkGames,
+  unLinkGames,
 } from "@/lib/controllers/gameController";
 
 type BrowseGamesResponse = {
@@ -110,6 +111,14 @@ const ManageGames = () => {
     return () => controller.abort(); // cancels the old request when inputs change
   }, [page, debouncedSearch, searchExact, searchPrecise]);
 
+  function handleActionModeChange(mode: "link" | "unlink") {
+    setActionMode(mode);
+    setselectedGames([]);
+    if (mode === "unlink") {
+      setselectedDevicesIds((prev) => prev.slice(0, 1));
+    }
+  }
+
   function handleGameChecked(
     gameDetails: SelectedGamesStateType,
     checked: boolean | undefined,
@@ -121,13 +130,50 @@ const ManageGames = () => {
     );
   }
 
-  async function linkGamesWithDevices() {
+  const selectedUnlinkDevice =
+    actionMode === "unlink" && selectedDevicesIds.length === 1
+      ? Devices.find((d) => d.id === selectedDevicesIds[0])
+      : undefined;
+
+  const areSelectedGamesLinkedForUnlink =
+    Boolean(selectedUnlinkDevice) &&
+    selectedGames.length > 0 &&
+    selectedGames.every((sg) =>
+      selectedUnlinkDevice!.installedGames.some(
+        (ig) => ig.rawgGameId === sg.rawgGameId,
+      ),
+    );
+
+  async function handleSubmit() {
     setgameLinkingLoading(true);
     try {
-      const result = await linkGames({
-        deviceIds: selectedDevicesIds,
-        games: selectedGames,
-      });
+      let result: { success: boolean; message?: string };
+
+      if (actionMode === "link") {
+        result = await linkGames({
+          deviceIds: selectedDevicesIds,
+          games: selectedGames,
+        });
+      } else {
+        if (!selectedUnlinkDevice || !areSelectedGamesLinkedForUnlink) {
+          toast.add({
+            type: "error",
+            description:
+              "Selected games must already be linked to the chosen device.",
+          });
+          return;
+        }
+        const gameIds = selectedUnlinkDevice.installedGames
+          .filter((ig) =>
+            selectedGames.some((sg) => sg.rawgGameId === ig.rawgGameId),
+          )
+          .map((ig) => ig.id);
+        result = await unLinkGames({
+          deviceId: selectedUnlinkDevice.id,
+          gameIds,
+        });
+      }
+
       if (!result.success) {
         toast.add({
           type: "error",
@@ -136,11 +182,20 @@ const ManageGames = () => {
         setError(result.message!);
         return;
       }
+
+      const refreshed = await getDeviceGames();
+      if (refreshed.success && refreshed.data) {
+        setDevices(refreshed.data);
+      }
+      setselectedGames([]);
+
       toast.add({
         type: "success",
-        title: "Games Linked",
+        title: actionMode === "link" ? "Games Linked" : "Games Unlinked",
         description:
-          "Selected Games have successfully linked with Selected Devices",
+          actionMode === "link"
+            ? "Selected Games have successfully linked with Selected Devices"
+            : "Selected Games have successfully unlinked from Selected Device",
       });
     } catch (err) {
       toast.add({
@@ -153,10 +208,27 @@ const ManageGames = () => {
     }
   }
 
-  function CheckIfAlreadyLinked(
+  function CheckLinkStatus(
     Id: string,
     type: "deviceCard" | "gameCard",
   ): boolean {
+    if (actionMode === "unlink") {
+      if (type === "deviceCard") {
+        const device = Devices.find((d) => d.id === Id);
+        return !device || device.installedGames.length === 0;
+      }
+      if (type === "gameCard") {
+        if (selectedDevicesIds.length !== 1) return false;
+        const isLinked = Devices.some(
+          (d) =>
+            selectedDevicesIds.includes(d.id) &&
+            d.installedGames.some((ig) => ig.rawgGameId === Id),
+        );
+        return !isLinked;
+      }
+      return false;
+    }
+
     if (type === "gameCard") {
       if (selectedDevicesIds.length === 0) return false;
       const isLinked = Devices.some(
@@ -191,16 +263,23 @@ const ManageGames = () => {
             <h2 className="text-xl md:text-3xl font-semibold">
               <b>1.</b> Devices
             </h2>
-            <p className="text-xs md:text-sm text-gray-400/60 pl-1">
-              Pick one or more. Chosen games are linked to every selected
-              device.
-            </p>
+            {actionMode === "link" ? (
+              <p className="text-xs md:text-sm text-gray-400/60 pl-1">
+                Pick one or more. Chosen games are linked to every selected
+                device.
+              </p>
+            ) : (
+              <p className="text-xs md:text-sm text-amber-600 dark:text-amber-400 pl-1 font-medium">
+                Only one device can be selected at a time when unlinking, with
+                multiple games.
+              </p>
+            )}
           </div>
           <div className="w-full min-h-0 flex-1 md:max-h-[60vh] flex flex-col gap-2 overflow-auto scrollbar-thin scrollbar-thumb-gray-400/20 pr-2">
             {Devices.length > 0 &&
               Devices.map((d) => {
                 const isDeviceSelected = selectedDevicesIds.includes(d.id);
-                const isDisabled = CheckIfAlreadyLinked(d.id, "deviceCard");
+                const isDisabled = CheckLinkStatus(d.id, "deviceCard");
                 return (
                   <ShortDeviceCard
                     deviceDetails={{
@@ -209,10 +288,18 @@ const ManageGames = () => {
                       installedGamesCount: d.installedGames.length,
                       type: d.type.toUpperCase() as DeviceType,
                     }}
+                    action={actionMode}
                     disabled={isDisabled}
                     isSelected={isDeviceSelected}
                     key={d.id}
                     onClick={(id) => {
+                      if (actionMode === "unlink") {
+                        setselectedGames([]);
+                        setselectedDevicesIds((prev) =>
+                          prev.includes(id) ? [] : [id],
+                        );
+                        return;
+                      }
                       if (isDeviceSelected) {
                         setselectedDevicesIds((prev) =>
                           prev.filter((sd) => sd !== d.id),
@@ -241,7 +328,7 @@ const ManageGames = () => {
                     name="manage-games-action"
                     value="link"
                     checked={actionMode === "link"}
-                    onChange={() => setActionMode("link")}
+                    onChange={() => handleActionModeChange("link")}
                     className="size-4 shrink-0 accent-amber-600 focus-visible:outline-none dark:accent-accent"
                   />
                   <span>Link games</span>
@@ -256,7 +343,7 @@ const ManageGames = () => {
                     name="manage-games-action"
                     value="unlink"
                     checked={actionMode === "unlink"}
-                    onChange={() => setActionMode("unlink")}
+                    onChange={() => handleActionModeChange("unlink")}
                     className="size-4 shrink-0 accent-destructive focus-visible:outline-none"
                   />
                   <span>Unlink games</span>
@@ -283,7 +370,9 @@ const ManageGames = () => {
             {selectedDevicesIds.length === 0 ? (
               <section className="col-span-full w-full h-[calc(60vh-1rem)] md:h-[calc(80vh-1rem)] flex items-center justify-center rounded-xl border border-dashed border-border bg-foreground/5 p-6 text-center">
                 <p className="font-sans text-sm md:text-base font-medium text-muted-foreground">
-                  Please select at least one device to add games.
+                  {actionMode === "link"
+                    ? "Please select at least one device to add games."
+                    : "Please select a device to unlink games."}
                 </p>
               </section>
             ) : gamesLoading ? (
@@ -310,14 +399,19 @@ const ManageGames = () => {
               games.length > 0 &&
               games.map((g) => {
                 const isDisabled = g.gameApiId
-                  ? CheckIfAlreadyLinked(g.gameApiId, "gameCard")
+                  ? CheckLinkStatus(g.gameApiId, "gameCard")
+                  : false;
+                const isChecked = g.gameApiId
+                  ? selectedGames.some((sg) => sg.rawgGameId === g.gameApiId)
                   : false;
                 return (
                   <GameCard
                     game={g}
                     key={g.id}
+                    checked={isChecked}
                     onCheck={handleGameChecked}
                     disabled={isDisabled}
+                    action={actionMode}
                   />
                 );
               })
@@ -384,12 +478,15 @@ const ManageGames = () => {
         </div>
         <button
           disabled={
-            selectedDevicesIds.length === 0 || selectedGames.length === 0
+            gameLinkingLoading ||
+            selectedDevicesIds.length === 0 ||
+            selectedGames.length === 0 ||
+            (actionMode === "unlink" && !areSelectedGamesLinkedForUnlink)
           }
-          onClick={linkGamesWithDevices}
-          className="text-accent-foreground disabled:bg-amber-300/50 disabled:cursor-not-allowed font-semibold text-[16px] font-mono bg-accent/90 rounded-2xl h-11 sm:h-[3em] w-full sm:w-[8em] px-3 py-1 hover:bg-accent border border-accent/90 hover:dark:border-amber-100 hover:border-amber-950"
+          onClick={handleSubmit}
+          className={`text-accent-foreground disabled:bg-amber-300/50 disabled:cursor-not-allowed font-semibold text-[16px] font-mono bg-accent/90 rounded-2xl ${actionMode === "unlink" && "min-w-[10em]"} h-11 py-1 sm:h-[3em] w-full sm:w-[8em] px-3  hover:bg-accent border border-accent/90 hover:dark:border-amber-100 hover:border-amber-950`}
         >
-          Link Games
+          {actionMode === "link" ? "Link Games" : "Unlink Games"}
         </button>
       </div>
     </main>

@@ -22,6 +22,7 @@ export type shortDeviceCardProps = {
     onClick: (id: string) => void;
     deviceDetails: shortDeviceDetailsType;
     disabled?: boolean;
+    action?: "link" | "unlink";
 };
 
 export type getDeviceInputType = {
