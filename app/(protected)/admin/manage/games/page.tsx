@@ -50,6 +50,7 @@ const ManageGames = () => {
   const [Devices, setDevices] = useState<DeviceWithInstalledGames[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 500);
+  const [actionMode, setActionMode] = useState<"link" | "unlink">("link");
 
   // For reseting page to 1 when user searched a game to avoid page 40 while available pages are 5
   useEffect(() => {
@@ -185,8 +186,8 @@ const ManageGames = () => {
         </p>
       </section>
       <div className="w-full h-full px-[2vw] md:px-[0.8vw] flex flex-col md:flex-row justify-between gap-5 divide-accent/10 divide-x items-start">
-        <section className="md:w-[25%] max-h-[60vh] md:max-h-[80vh] overflow-hidden h-full md:pr-3 flex flex-col justify-center">
-          <div className="mb-5">
+        <section className="w-full md:w-[25%] max-h-[60vh] md:max-h-[80vh] overflow-hidden h-full md:pr-3 flex flex-col justify-center">
+          <div className="mb-5 shrink-0">
             <h2 className="text-xl md:text-3xl font-semibold">
               <b>1.</b> Devices
             </h2>
@@ -195,7 +196,7 @@ const ManageGames = () => {
               device.
             </p>
           </div>
-          <div className="w-full h-full md:max-h-[60vh] flex flex-col gap-2 overflow-auto scrollbar-thin scrollbar-thumb-gray-400/20 pr-2">
+          <div className="w-full min-h-0 flex-1 md:max-h-[60vh] flex flex-col gap-2 overflow-auto scrollbar-thin scrollbar-thumb-gray-400/20 pr-2">
             {Devices.length > 0 &&
               Devices.map((d) => {
                 const isDeviceSelected = selectedDevicesIds.includes(d.id);
@@ -223,6 +224,45 @@ const ManageGames = () => {
                   />
                 );
               })}
+          </div>
+          <div className="@container mt-3 w-full shrink-0 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+            <fieldset className="w-full">
+              <legend className="mb-2 px-1 text-xs font-semibold tracking-wide text-zinc-600 uppercase dark:text-zinc-400">
+                Action
+              </legend>
+              <div className="grid grid-cols-1 gap-2 @2xs:grid-cols-2">
+                <label
+                  htmlFor="action-link"
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors select-none hover:bg-stone-100 has-checked:border-accent has-checked:bg-accent/15 has-checked:ring-1 has-checked:ring-accent/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <input
+                    id="action-link"
+                    type="radio"
+                    name="manage-games-action"
+                    value="link"
+                    checked={actionMode === "link"}
+                    onChange={() => setActionMode("link")}
+                    className="size-4 shrink-0 accent-amber-600 focus-visible:outline-none dark:accent-accent"
+                  />
+                  <span>Link games</span>
+                </label>
+                <label
+                  htmlFor="action-unlink"
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors select-none hover:bg-stone-100 has-checked:border-destructive has-checked:bg-destructive/10 has-checked:ring-1 has-checked:ring-destructive/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-destructive dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <input
+                    id="action-unlink"
+                    type="radio"
+                    name="manage-games-action"
+                    value="unlink"
+                    checked={actionMode === "unlink"}
+                    onChange={() => setActionMode("unlink")}
+                    className="size-4 shrink-0 accent-destructive focus-visible:outline-none"
+                  />
+                  <span>Unlink games</span>
+                </label>
+              </div>
+            </fieldset>
           </div>
         </section>
         <section className="flex-1 min-w-0">
