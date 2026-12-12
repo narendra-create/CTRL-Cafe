@@ -4,7 +4,7 @@ import type { gameCardProps } from "@/types/gameTypes";
 import type { RawgGame } from "@/types/rawgApiTypes";
 import { mapRawgGame } from "@/lib/utils/gamesMapper";
 import GameCard from "@/app/custom-components/cards/gameCard";
-import { ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, CircleAlert, X } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import type { DeviceWithInstalledGames } from "@/types/gameTypes";
 import ShortDeviceCard from "@/app/custom-components/cards/shortDeviceCard";
@@ -12,7 +12,6 @@ import type { DeviceType } from "@/types/bookingTypes";
 import { useDebounce } from "@/lib/utils/hooks";
 import {
   getDeviceGames,
-  getLinkedGames,
   linkGames,
   unLinkGames,
 } from "@/lib/controllers/gameController";
@@ -62,7 +61,9 @@ const ManageGames = () => {
     (async () => {
       const result = await getDeviceGames();
       if (!result.success || !result.data) {
-        toast.add({ type: "error", description: result.message! });
+        const message = result.message ?? "Could not load devices. Try again.";
+        toast.add({ type: "error", description: message });
+        setError(message);
         return;
       }
       setDevices(result.data);
@@ -113,6 +114,7 @@ const ManageGames = () => {
 
   function handleActionModeChange(mode: "link" | "unlink") {
     setActionMode(mode);
+    setError(null);
     setselectedGames([]);
     if (mode === "unlink") {
       setselectedDevicesIds((prev) => prev.slice(0, 1));
@@ -146,6 +148,7 @@ const ManageGames = () => {
 
   async function handleSubmit() {
     setgameLinkingLoading(true);
+    setError(null);
     try {
       let result: { success: boolean; message?: string };
 
@@ -156,11 +159,13 @@ const ManageGames = () => {
         });
       } else {
         if (!selectedUnlinkDevice || !areSelectedGamesLinkedForUnlink) {
+          const message =
+            "Selected games must already be linked to the chosen device.";
           toast.add({
             type: "error",
-            description:
-              "Selected games must already be linked to the chosen device.",
+            description: message,
           });
+          setError(message);
           return;
         }
         const gameIds = selectedUnlinkDevice.installedGames
@@ -257,6 +262,36 @@ const ManageGames = () => {
           Choose Devices first, then the games they should offer
         </p>
       </section>
+      {error && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="mx-2 mb-5 flex items-start justify-between gap-3 rounded-xl border border-destructive/35 bg-destructive/10 px-3.5 py-3 text-sm text-zinc-900 dark:border-destructive/40 dark:bg-destructive/15 dark:text-zinc-100 md:mx-0 md:px-4"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <CircleAlert
+              className="mt-0.5 size-5 shrink-0 text-destructive"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-destructive">
+                Something went wrong
+              </p>
+              <p className="mt-0.5 wrap-break-word text-xs text-zinc-700 dark:text-zinc-300 md:text-sm">
+                {error}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-zinc-600 transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive dark:text-zinc-300 dark:hover:text-destructive md:size-9"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <div className="w-full h-full px-[2vw] md:px-[0.8vw] flex flex-col md:flex-row justify-between gap-5 divide-accent/10 divide-x items-start">
         <section className="w-full md:w-[25%] max-h-[60vh] md:max-h-[80vh] overflow-hidden h-full md:pr-3 flex flex-col justify-center">
           <div className="mb-5 shrink-0">
@@ -432,6 +467,7 @@ const ManageGames = () => {
               onClick={() => {
                 setselectedDevicesIds([]);
                 setselectedGames([]);
+                setError(null);
               }}
             >
               Clear All
@@ -441,7 +477,7 @@ const ManageGames = () => {
         <div className="flex items-center justify-between sm:justify-center gap-2 md:gap-3 my-0 md:my-3 w-full sm:w-auto">
           <button
             onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page === 1 || selectedDevicesIds.length === 0}
+            disabled={!hasPrevious}
             className="disabled:text-gray-500 disabled:dark:text-gray-500 focus:bg-accent/8 hover:text-accent-foreground hover:border-accent/35 hover:bg-accent transition-colors duration-200 ease-out px-2 py-1.5 text-sm md:text-base text-background dark:text-foreground border border-background/80 dark:border-foreground/80 bg-foreground/8 font-mono rounded-lg flex items-center"
           >
             <ChevronsLeft className="size-4 md:size-6" />
@@ -464,9 +500,7 @@ const ManageGames = () => {
             </a>
           </p>
           <button
-            disabled={
-              page === totalPagesCount || selectedDevicesIds.length === 0
-            }
+            disabled={!hasNext}
             onClick={() =>
               setPage((prev) => Math.min(prev + 1, totalPagesCount ?? 1))
             }

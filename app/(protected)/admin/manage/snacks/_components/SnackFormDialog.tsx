@@ -14,18 +14,28 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type {
-  FoodCategory,
-  FoodItemSelect,
-  SnackFormErrors,
-  SnackFormValues,
-} from "@/types/foodTypes";
+import {
+  addFoodInput,
+  type addFoodType,
+} from "@/lib/validations/foodValidation";
+import type { FoodCategory } from "@/types/foodTypes";
 
 interface SnackFormDialogProps {
   open: boolean;
-  editingItem: FoodItemSelect | null;
   onClose: () => void;
-  onSave: (values: SnackFormValues, editingId: string | null) => void;
+  onAdd: (payload: addFoodType) => void | Promise<void>;
+}
+
+type FormFieldKey = keyof addFoodType;
+type FormErrors = Partial<Record<FormFieldKey, string>>;
+
+interface RawFormDraft {
+  name: string;
+  description: string;
+  price: string;
+  serves: string;
+  category: FoodCategory;
+  imageUrl: string;
 }
 
 const CATEGORY_OPTIONS: Array<{
@@ -38,6 +48,7 @@ const CATEGORY_OPTIONS: Array<{
   { value: "dessert", label: "Dessert" },
 ];
 
+// --placeholder: sample image presets for quick UI testing; replace with Cloudinary upload later
 const SAMPLE_IMAGE_PRESETS = [
   {
     label: "Loaded Fries",
@@ -53,58 +64,36 @@ const SAMPLE_IMAGE_PRESETS = [
   },
 ];
 
-function getInitialValues(item: FoodItemSelect | null): SnackFormValues {
-  if (!item) {
-    return {
-      name: "",
-      description: "",
-      price: "",
-      serves: "1",
-      category: "snacks",
-      imageUrl: "",
-      isAvailable: true,
-    };
-  }
-  return {
-    name: item.name,
-    description: item.description ?? "",
-    price: String(item.price),
-    serves: String(item.serves),
-    category: item.category,
-    imageUrl: item.imageUrl ?? "",
-    isAvailable: item.isAvailable,
-  };
-}
+const INITIAL_DRAFT: RawFormDraft = {
+  name: "",
+  description: "",
+  price: "",
+  serves: "1",
+  category: "snacks",
+  imageUrl: "",
+};
 
-function validateFormValues(values: SnackFormValues): SnackFormErrors {
-  const errors: SnackFormErrors = {};
-  const trimmedName = values.name.trim();
-  if (trimmedName.length < 2) {
-    errors.name = "Item name must be at least 2 characters.";
-  } else if (trimmedName.length > 100) {
-    errors.name = "Item name must be 100 characters or fewer.";
-  }
+function parseDraftWithZod(draft: RawFormDraft): {
+  data?: addFoodType;
+  errors: FormErrors;
+} {
+  const errors: FormErrors = {};
 
-  if (values.description.trim().length > 110) {
-    errors.description = "Description must be 110 characters or fewer.";
-  }
-
-  const parsedPrice = Number(values.price);
-  if (!values.price.trim() || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+  if (!draft.price.trim() || Number.isNaN(Number(draft.price))) {
     errors.price = "Enter a valid non-negative price in ₹.";
   }
 
-  const parsedServes = Number(values.serves);
+  const servesNum = Number(draft.serves);
   if (
-    !values.serves.trim() ||
-    !Number.isInteger(parsedServes) ||
-    parsedServes < 1
+    !draft.serves.trim() ||
+    !Number.isInteger(servesNum) ||
+    servesNum < 1
   ) {
     errors.serves = "Serves must be a whole number of at least 1.";
   }
 
-  if (values.imageUrl.trim()) {
-    const trimmedUrl = values.imageUrl.trim();
+  if (draft.imageUrl.trim()) {
+    const trimmedUrl = draft.imageUrl.trim();
     const looksValid =
       trimmedUrl.startsWith("/") ||
       trimmedUrl.startsWith("https://") ||
@@ -115,7 +104,30 @@ function validateFormValues(values: SnackFormValues): SnackFormErrors {
     }
   }
 
-  return errors;
+  const candidate: addFoodType = {
+    name: draft.name.trim(),
+    description: draft.description.trim() || null,
+    price: Number(draft.price),
+    serves: servesNum,
+    imageUrl: draft.imageUrl.trim() || null,
+    category: draft.category,
+  };
+
+  const parsed = addFoodInput.safeParse(candidate);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as FormFieldKey | undefined;
+      if (key && !errors[key]) {
+        errors[key] = issue.message;
+      }
+    }
+  }
+
+  if (Object.keys(errors).length > 0 || !parsed.success) {
+    return { errors };
+  }
+
+  return { data: parsed.data, errors: {} };
 }
 
 function CategoryPillIcon({ category }: { category: FoodCategory }) {
@@ -132,13 +144,12 @@ function CategoryPillIcon({ category }: { category: FoodCategory }) {
 }
 
 /**
- * Accessible native modal <dialog> for adding or editing a snack item matching the food_items schema.
+ * Accessible native modal <dialog> for adding a new snack item validated with addFoodInput.
  */
 export default function SnackFormDialog({
   open,
-  editingItem,
   onClose,
-  onSave,
+  onAdd,
 }: SnackFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -198,11 +209,10 @@ export default function SnackFormDialog({
     >
       {open && (
         <SnackFormContent
-          key={editingItem?.id ?? "new"}
+          key="add-snack"
           titleId={titleId}
-          editingItem={editingItem}
           onRequestClose={() => dialogRef.current?.close()}
-          onSave={onSave}
+          onAdd={onAdd}
         />
       )}
     </dialog>
@@ -211,28 +221,25 @@ export default function SnackFormDialog({
 
 function SnackFormContent({
   titleId,
-  editingItem,
   onRequestClose,
-  onSave,
+  onAdd,
 }: {
   titleId: string;
-  editingItem: FoodItemSelect | null;
   onRequestClose: () => void;
-  onSave: (values: SnackFormValues, editingId: string | null) => void;
+  onAdd: (payload: addFoodType) => void | Promise<void>;
 }) {
   const baseId = useId();
-  const [values, setValues] = useState<SnackFormValues>(() =>
-    getInitialValues(editingItem),
-  );
-  const [errors, setErrors] = useState<SnackFormErrors>({});
+  const [values, setValues] = useState<RawFormDraft>(INITIAL_DRAFT);
+  const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<
-    Partial<Record<keyof SnackFormValues, boolean>>
+    Partial<Record<FormFieldKey, boolean>>
   >({});
   const [previewFailedUrl, setPreviewFailedUrl] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleFieldChange<K extends keyof SnackFormValues>(
+  function handleFieldChange<K extends FormFieldKey>(
     field: K,
-    nextValue: SnackFormValues[K],
+    nextValue: RawFormDraft[K],
   ) {
     setValues((prev) => ({ ...prev, [field]: nextValue }));
     if (errors[field]) {
@@ -244,18 +251,18 @@ function SnackFormContent({
     }
   }
 
-  function handleFieldBlur(field: keyof SnackFormValues) {
+  function handleFieldBlur(field: FormFieldKey) {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    const nextErrors = validateFormValues(values);
+    const { errors: nextErrors } = parseDraftWithZod(values);
     setErrors((prev) => ({
       ...prev,
       [field]: nextErrors[field],
     }));
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const validationErrors = validateFormValues(values);
+    const { data, errors: validationErrors } = parseDraftWithZod(values);
     setErrors(validationErrors);
     setTouched({
       name: true,
@@ -266,16 +273,22 @@ function SnackFormContent({
     });
 
     const firstErrorKey = Object.keys(validationErrors)[0] as
-      | keyof SnackFormValues
+      | FormFieldKey
       | undefined;
 
-    if (firstErrorKey) {
-      const el = document.getElementById(`${baseId}-${firstErrorKey}`);
-      el?.focus();
+    if (firstErrorKey || !data) {
+      if (firstErrorKey) {
+        document.getElementById(`${baseId}-${firstErrorKey}`)?.focus();
+      }
       return;
     }
 
-    onSave(values, editingItem?.id ?? null);
+    setSubmitting(true);
+    try {
+      await onAdd(data);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const trimmedPreviewUrl = values.imageUrl.trim();
@@ -292,12 +305,10 @@ function SnackFormContent({
             id={titleId}
             className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight"
           >
-            {editingItem ? "Edit snack item" : "Add new snack"}
+            Add new snack
           </h1>
           <p className="mt-0.5 text-sm sm:text-base text-paper-muted dark:text-zinc-400">
-            {editingItem
-              ? "Update pricing, portions, or availability for guests."
-              : "Create a menu item that appears during station bookings."}
+            Create a menu item that appears during station bookings.
           </p>
         </div>
         <button
@@ -602,44 +613,22 @@ function SnackFormContent({
           </div>
         </div>
 
-        {/* Availability Switch */}
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-paper-line bg-paper-track/70 px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-800/70">
-          <div>
-            <label
-              htmlFor={`${baseId}-available`}
-              className="block cursor-pointer text-base font-bold"
-            >
-              Available for ordering
-            </label>
-            <span className="text-sm text-paper-muted dark:text-zinc-400">
-              Turn off if out of ingredients at the counter.
-            </span>
-          </div>
-          <input
-            id={`${baseId}-available`}
-            type="checkbox"
-            checked={values.isAvailable}
-            onChange={(e) =>
-              handleFieldChange("isAvailable", e.target.checked)
-            }
-            className="size-5 cursor-pointer accent-emerald-600"
-          />
-        </div>
-
         {/* Footer Buttons */}
         <div className="flex flex-col-reverse gap-3 border-t border-paper-line pt-4 sm:flex-row sm:justify-end dark:border-zinc-800">
           <button
             type="button"
             onClick={onRequestClose}
-            className="min-h-12 cursor-pointer rounded-xl border-2 border-paper-line bg-transparent px-5 py-2.5 text-base font-bold transition-colors hover:bg-paper-track dark:border-zinc-700 dark:hover:bg-zinc-800"
+            disabled={submitting}
+            className="min-h-12 cursor-pointer rounded-xl border-2 border-paper-line bg-transparent px-5 py-2.5 text-base font-bold transition-colors hover:bg-paper-track disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="min-h-12 cursor-pointer rounded-xl border-2 border-accent-foreground bg-accent px-6 py-2.5 text-base font-extrabold text-accent-foreground shadow-[0_4px_0_var(--accent-foreground)] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_var(--accent-foreground)]"
+            disabled={submitting}
+            className="min-h-12 cursor-pointer rounded-xl border-2 border-accent-foreground bg-accent px-6 py-2.5 text-base font-extrabold text-accent-foreground shadow-[0_4px_0_var(--accent-foreground)] transition-transform active:translate-y-0.5 active:shadow-[0_1px_0_var(--accent-foreground)] disabled:opacity-50"
           >
-            {editingItem ? "Save changes" : "Add to menu"}
+            {submitting ? "Adding..." : "Add to menu"}
           </button>
         </div>
       </form>

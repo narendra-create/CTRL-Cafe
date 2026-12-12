@@ -8,8 +8,6 @@ import {
   Cookie,
   CupSoda,
   IceCreamCone,
-  LayoutGrid,
-  LayoutList,
   Plus,
   PlusCircle,
   RotateCcw,
@@ -21,77 +19,23 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import mockFoodItems from "@/app/mockdata/foodData";
+import type { addFoodType } from "@/lib/validations/foodValidation";
 import SnackStatCard from "@/app/custom-components/cards/SnackStatCard";
-import AdminSnackCard from "@/app/custom-components/cards/AdminSnackCard";
+import FoodCard from "@/app/custom-components/cards/FoodCard";
 import SnackFormDialog from "./SnackFormDialog";
 import AdminSnacksInsights from "./AdminSnacksInsights";
 import type {
   FoodItemSelect,
   SnackAvailabilityFilter,
   SnackCategoryFilter,
-  SnackFormValues,
   SnackSortOption,
-  SnackViewMode,
 } from "@/types/foodTypes";
+import { addItem, deleteFoodItems } from "@/lib/controllers/foodController";
+import { useRouter } from "next/navigation";
 
-const EXTRA_MOCK_SNACKS: FoodItemSelect[] = [
-  {
-    id: "bev-101",
-    name: "Iced Hazelnut Cold Coffee",
-    category: "beverage",
-    description:
-      "Double-shot espresso blended with chilled milk, hazelnut syrup, and ice",
-    imageUrl:
-      "https://images.pexels.com/photos/2615323/pexels-photo-2615323.jpeg",
-    isAvailable: true,
-    price: "139",
-    serves: 1,
-    createdAt: new Date(),
-  },
-  {
-    id: "bev-102",
-    name: "Blue Lagoon Fizz",
-    category: "beverage",
-    description:
-      "Sparkling citrus cooler with blue curacao syrup, mint leaves, and lemon zest",
-    imageUrl:
-      "https://images.pexels.com/photos/1283219/pexels-photo-1283219.jpeg",
-    isAvailable: true,
-    price: "109",
-    serves: 1,
-    createdAt: new Date(),
-  },
-  {
-    id: "des-201",
-    name: "Warm Choco Fudge Brownie",
-    category: "dessert",
-    description:
-      "Gooey dark chocolate brownie drizzled with warm chocolate ganache",
-    imageUrl:
-      "https://images.pexels.com/photos/45202/brownie-dessert-cake-sweet-45202.jpeg",
-    isAvailable: false,
-    price: "149",
-    serves: 1,
-    createdAt: new Date(),
-  },
-  {
-    id: "des-202",
-    name: "Oreo Crunch Thick Shake",
-    category: "dessert",
-    description: null,
-    imageUrl: null,
-    isAvailable: true,
-    price: "159",
-    serves: 1,
-    createdAt: new Date(),
-  },
-];
-
-const INITIAL_ADMIN_SNACKS: FoodItemSelect[] = [
-  ...mockFoodItems,
-  ...EXTRA_MOCK_SNACKS,
-];
+interface ManageSnacksClientProps {
+  initialSnacks: FoodItemSelect[];
+}
 
 const CATEGORY_TABS: Array<{ key: SnackCategoryFilter; label: string }> = [
   { key: "all", label: "All" },
@@ -118,23 +62,24 @@ function CategoryTabIcon({ category }: { category: SnackCategoryFilter }) {
 }
 
 /**
- * Interactive admin client view for managing the café snack & beverage menu.
+ * Interactive admin client view for managing the café snack & beverage menu in grid view.
  */
-export default function ManageSnacksClient() {
-  const [snacks, setSnacks] = useState<FoodItemSelect[]>(INITIAL_ADMIN_SNACKS);
+export default function ManageSnacksClient({
+  initialSnacks,
+}: ManageSnacksClientProps) {
+  const [snacks, setSnacks] = useState<FoodItemSelect[]>(initialSnacks);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] =
     useState<SnackCategoryFilter>("all");
   const [availabilityFilter, setAvailabilityFilter] =
     useState<SnackAvailabilityFilter>("all");
   const [sortOption, setSortOption] = useState<SnackSortOption>("name_asc");
-  const [viewMode, setViewMode] = useState<SnackViewMode>("list");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<FoodItemSelect | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     return () => {
@@ -215,9 +160,7 @@ export default function ManageSnacksClient() {
       if (sortOption === "serves_desc") {
         return b.serves - a.serves;
       }
-      return (
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }, [snacks, searchQuery, categoryFilter, availabilityFilter, sortOption]);
 
@@ -235,74 +178,35 @@ export default function ManageSnacksClient() {
     categoryFilter !== "all" ||
     availabilityFilter !== "all";
 
-  function handleOpenAddDialog() {
-    setEditingItem(null);
-    setDialogOpen(true);
-  }
-
-  function handleOpenEditDialog(item: FoodItemSelect) {
-    setEditingItem(item);
-    setDialogOpen(true);
-  }
-
-  function handleSaveSnack(values: SnackFormValues, editingId: string | null) {
-    const cleanedName = values.name.trim();
-    const cleanedDescription = values.description.trim() || null;
-    const cleanedImageUrl = values.imageUrl.trim() || null;
-    const numericPrice = String(Math.round(Number(values.price) || 0));
-    const numericServes = Math.max(1, Math.round(Number(values.serves) || 1));
-
-    if (editingId) {
-      setSnacks((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                name: cleanedName,
-                description: cleanedDescription,
-                price: numericPrice,
-                serves: numericServes,
-                category: values.category,
-                imageUrl: cleanedImageUrl,
-                isAvailable: values.isAvailable,
-              }
-            : item,
-        ),
-      );
+  // --placeholder: replace local state push with `await addItem(payload)` from "@/lib/controllers/foodController"
+  async function handleAddSnack(payload: addFoodType) {
+    const res = await addItem(payload);
+    if (!res.success) {
       toast.add({
-        type: "success",
-        title: "Snack updated",
-        description: `${cleanedName} has been updated in the mock menu.`,
+        type: "error",
+        description: res.message ?? "Failed to add item",
       });
-    } else {
-      const newItem: FoodItemSelect = {
-        id: `snack-${Date.now()}`,
-        name: cleanedName,
-        description: cleanedDescription,
-        price: numericPrice,
-        serves: numericServes,
-        category: values.category,
-        imageUrl: cleanedImageUrl,
-        isAvailable: values.isAvailable,
-        createdAt: new Date(),
-      };
-      setSnacks((prev) => [newItem, ...prev]);
-      toast.add({
-        type: "success",
-        title: "Snack added",
-        description: `${cleanedName} is now in your menu.`,
-      });
+      return;
     }
-
+    toast.add({
+      type: "success",
+      title: "Snack added",
+      description: `${payload.name} added.`,
+    });
     setDialogOpen(false);
-    setEditingItem(null);
+    router.refresh();
   }
 
-  function handleToggleAvailability(id: string, nextAvailable: boolean) {
-    const target = snacks.find((item) => item.id === id);
+  // --placeholder: wire availability toggle to your new foodController toggle server action
+  function handleToggleAvailability(
+    id: string | number,
+    nextAvailable: boolean,
+  ) {
+    const strId = String(id);
+    const target = snacks.find((item) => item.id === strId);
     setSnacks((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, isAvailable: nextAvailable } : item,
+        item.id === strId ? { ...item, isAvailable: nextAvailable } : item,
       ),
     );
     if (target) {
@@ -313,10 +217,19 @@ export default function ManageSnacksClient() {
     }
   }
 
-  function handleRequestDelete(id: string) {
-    if (confirmDeleteId === id) {
-      const target = snacks.find((item) => item.id === id);
-      setSnacks((prev) => prev.filter((item) => item.id !== id));
+  async function handleRequestDelete(id: string | number) {
+    const strId = String(id);
+    if (confirmDeleteId === strId) {
+      const res = await deleteFoodItems(strId);
+      if (!res.success) {
+        toast.add({
+          type: "error",
+          description: res.message ?? "Failed to delete",
+        });
+        return;
+      }
+      const target = snacks.find((item) => item.id === strId);
+      setSnacks((prev) => prev.filter((item) => item.id !== strId));
       setConfirmDeleteId(null);
       if (deleteTimerRef.current) {
         clearTimeout(deleteTimerRef.current);
@@ -331,15 +244,16 @@ export default function ManageSnacksClient() {
       return;
     }
 
-    setConfirmDeleteId(id);
+    setConfirmDeleteId(strId);
     if (deleteTimerRef.current) {
       clearTimeout(deleteTimerRef.current);
     }
     deleteTimerRef.current = setTimeout(() => {
-      setConfirmDeleteId((current) => (current === id ? null : current));
+      setConfirmDeleteId((current) => (current === strId ? null : current));
     }, 3000);
   }
 
+  // --placeholder: wire bulk restock to your foodController bulk toggle server action
   function handleRestockAll() {
     const soldOutCount = snacks.filter((s) => !s.isAvailable).length;
     if (soldOutCount === 0) return;
@@ -427,7 +341,7 @@ export default function ManageSnacksClient() {
 
           <button
             type="button"
-            onClick={handleOpenAddDialog}
+            onClick={() => setDialogOpen(true)}
             className="inline-flex min-h-13 cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-accent-foreground bg-accent px-5 py-3 text-base sm:text-lg font-extrabold text-accent-foreground shadow-[0_5px_0_var(--accent-foreground)] transition-transform hover:-translate-y-0.5 active:translate-y-0.75 active:shadow-[0_1px_0_var(--accent-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {/* Conditional Lucide icon by device type */}
@@ -503,7 +417,7 @@ export default function ManageSnacksClient() {
         />
       </section>
 
-      {/* Search, Category Tabs, Availability & View Controls */}
+      {/* Search, Category Tabs, Availability & Sort Controls */}
       <section
         aria-label="Filter and sort snacks"
         className="mb-6 rounded-2xl border-2 border-paper-foreground/15 bg-paper p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900"
@@ -550,7 +464,7 @@ export default function ManageSnacksClient() {
             </button>
           </div>
 
-          {/* Availability + Sort + View Mode */}
+          {/* Availability + Sort */}
           <div
             className={cn(
               "flex-wrap items-center gap-3 md:flex",
@@ -611,42 +525,6 @@ export default function ManageSnacksClient() {
                 <option value="newest">Newest added</option>
               </select>
             </div>
-
-            {/* View Toggle (Desktop & Tablet only) */}
-            <div
-              role="group"
-              aria-label="Layout view mode"
-              className="hidden rounded-xl border-2 border-paper-line bg-paper-track p-1 md:inline-flex dark:border-zinc-700 dark:bg-zinc-800"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode("list")}
-                aria-pressed={viewMode === "list"}
-                aria-label="Table list view"
-                className={cn(
-                  "grid size-10 cursor-pointer place-items-center rounded-lg transition-colors",
-                  viewMode === "list"
-                    ? "bg-paper text-paper-foreground shadow-xs dark:bg-zinc-950 dark:text-accent"
-                    : "text-paper-muted hover:text-paper-foreground dark:text-zinc-400 dark:hover:text-zinc-200",
-                )}
-              >
-                <LayoutList className="size-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("grid")}
-                aria-pressed={viewMode === "grid"}
-                aria-label="Card grid view"
-                className={cn(
-                  "grid size-10 cursor-pointer place-items-center rounded-lg transition-colors",
-                  viewMode === "grid"
-                    ? "bg-paper text-paper-foreground shadow-xs dark:bg-zinc-950 dark:text-accent"
-                    : "text-paper-muted hover:text-paper-foreground dark:text-zinc-400 dark:hover:text-zinc-200",
-                )}
-              >
-                <LayoutGrid className="size-5" aria-hidden="true" />
-              </button>
-            </div>
           </div>
         </div>
 
@@ -695,25 +573,11 @@ export default function ManageSnacksClient() {
         Showing {filteredSnacks.length} of {snacks.length} snack items.
       </p>
 
-      {/* Menu Catalog Container */}
+      {/* Menu Grid Container (scrollable with max height on small screens) */}
       <section
         aria-label="Snack menu items"
         className="overflow-clip rounded-2xl border-2 border-paper-foreground/15 bg-paper shadow-sm sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900"
       >
-        {viewMode === "list" && filteredSnacks.length > 0 && (
-          <div className="hidden bg-paper-track px-6 py-3.5 text-sm lg:text-base font-bold text-paper-muted md:grid md:grid-cols-[92px_minmax(200px,1.3fr)_80px_96px_172px_184px] md:gap-4 xl:grid-cols-[96px_minmax(240px,1.35fr)_minmax(220px,1.65fr)_84px_100px_184px_196px] xl:gap-5 xl:px-7 dark:bg-zinc-950/70 dark:text-zinc-400">
-            <div>
-              <span className="sr-only">Photo</span>
-            </div>
-            <span>Item</span>
-            <span className="hidden xl:block">Description</span>
-            <span className="text-right">Serves</span>
-            <span className="text-right">Price</span>
-            <span className="md:pl-5 xl:pl-7">Status</span>
-            <span className="text-right">Actions</span>
-          </div>
-        )}
-
         {filteredSnacks.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <span className="grid size-16 place-items-center rounded-2xl border-2 border-paper-line bg-paper-track text-paper-muted dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
@@ -741,47 +605,42 @@ export default function ManageSnacksClient() {
               )}
               <button
                 type="button"
-                onClick={handleOpenAddDialog}
+                onClick={() => setDialogOpen(true)}
                 className="min-h-12 cursor-pointer rounded-xl border-2 border-accent-foreground bg-accent px-5 py-2.5 text-base font-extrabold text-accent-foreground shadow-[0_4px_0_var(--accent-foreground)]"
               >
                 Add New Item
               </button>
             </div>
           </div>
-        ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3">
-            {filteredSnacks.map((item) => (
-              <AdminSnackCard
-                key={item.id}
-                item={item}
-                viewMode="grid"
-                isConfirmingDelete={confirmDeleteId === item.id}
-                onToggleAvailability={handleToggleAvailability}
-                onEdit={handleOpenEditDialog}
-                onRequestDelete={handleRequestDelete}
-              />
-            ))}
-          </div>
         ) : (
-          <div>
-            {filteredSnacks.map((item) => (
-              <AdminSnackCard
-                key={item.id}
-                item={item}
-                viewMode="list"
-                isConfirmingDelete={confirmDeleteId === item.id}
-                onToggleAvailability={handleToggleAvailability}
-                onEdit={handleOpenEditDialog}
-                onRequestDelete={handleRequestDelete}
-              />
-            ))}
+          <div className="max-h-[68dvh] overflow-y-auto overscroll-contain p-3.5 sm:p-5 lg:p-6 md:max-h-none md:overflow-visible">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {filteredSnacks.map((item, index) => (
+                <FoodCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  imageUrl={item.imageUrl}
+                  price={item.price}
+                  serves={item.serves}
+                  description={item.description}
+                  category={item.category}
+                  isAvailable={item.isAvailable}
+                  loadingMode={index <= 3 ? "eager" : "lazy"}
+                  adminControls
+                  isConfirmingDelete={confirmDeleteId === item.id}
+                  onToggleAvailability={handleToggleAvailability}
+                  onDelete={handleRequestDelete}
+                />
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Dashed Bottom Quick-Add Row (from Design-references/manage-foods.html) */}
+        {/* Dashed Bottom Quick-Add Row */}
         <button
           type="button"
-          onClick={handleOpenAddDialog}
+          onClick={() => setDialogOpen(true)}
           className="flex min-h-16 w-full cursor-pointer items-center justify-center gap-2.5 border-t-2 border-dashed border-paper-line bg-transparent px-4 py-4 text-base sm:text-lg font-extrabold text-paper-muted transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-accent dark:hover:text-accent-foreground"
         >
           <Plus
@@ -820,15 +679,11 @@ export default function ManageSnacksClient() {
         onExportCsv={handleExportCsv}
       />
 
-      {/* Add / Edit Native Modal Dialog */}
+      {/* Add Native Modal Dialog */}
       <SnackFormDialog
         open={dialogOpen}
-        editingItem={editingItem}
-        onClose={() => {
-          setDialogOpen(false);
-          setEditingItem(null);
-        }}
-        onSave={handleSaveSnack}
+        onClose={() => setDialogOpen(false)}
+        onAdd={handleAddSnack}
       />
     </main>
   );

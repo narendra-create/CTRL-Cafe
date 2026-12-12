@@ -1,7 +1,9 @@
 import type { FoodCardProps } from "@/app/custom-components/cards/FoodCard";
 import { foodCategoryEnum, foodItems } from "@/src/db/schema";
 
-export type { FoodCardProps };
+import type { addFoodType } from "@/lib/validations/foodValidation";
+
+export type { FoodCardProps, addFoodType };
 
 export type FoodItemSelect = typeof foodItems.$inferSelect;
 export type FoodItemInsert = typeof foodItems.$inferInsert;
@@ -15,19 +17,6 @@ export type SnackSortOption =
   | "price_desc"
   | "serves_desc"
   | "newest";
-export type SnackViewMode = "list" | "grid";
-
-export interface SnackFormValues {
-  name: string;
-  description: string;
-  price: string;
-  serves: string;
-  category: FoodCategory;
-  imageUrl: string;
-  isAvailable: boolean;
-}
-
-export type SnackFormErrors = Partial<Record<keyof SnackFormValues, string>>;
 
 export type SnackStatIconKey = "total" | "available" | "sold_out" | "avg_price";
 export type SnackStatTone = "default" | "accent" | "success" | "danger";
@@ -41,13 +30,4 @@ export interface SnackStatCardProps {
   tone?: SnackStatTone;
   active?: boolean;
   onClick?: () => void;
-}
-
-export interface AdminSnackCardProps {
-  item: FoodItemSelect;
-  viewMode?: SnackViewMode;
-  isConfirmingDelete?: boolean;
-  onToggleAvailability: (id: string, nextAvailable: boolean) => void;
-  onEdit: (item: FoodItemSelect) => void;
-  onRequestDelete: (id: string) => void;
 }

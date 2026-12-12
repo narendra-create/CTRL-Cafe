@@ -4,6 +4,7 @@ import { addFoodInput, type addFoodType } from "@/lib/validations/foodValidation
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
 import { foodItems } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
+import { createClient } from "@/lib/supabase/serverClient";
 
 export const addItem = async (input: addFoodType): Promise<{
     success: boolean;
@@ -53,7 +54,9 @@ export const addItem = async (input: addFoodType): Promise<{
 
 export const getFoodItems = async (): Promise<Array<typeof foodItems.$inferSelect>> => {
     try {
-        const foods = await db.select().from(foodItems).where(eq(foodItems.isAvailable, true));
+        const supabase = await createClient();
+        const claims = await supabase.auth.getClaims();
+        const foods = claims.data?.claims.app_metadata?.account_type === "admin" ? await db.select().from(foodItems) : await db.select().from(foodItems).where(eq(foodItems.isAvailable, true));
         return foods;
     }
     catch (err) {
