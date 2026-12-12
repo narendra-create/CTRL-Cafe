@@ -241,7 +241,7 @@ const ManageGames = () => {
 
     const device = Devices.find((d) => d.id === Id);
     if (!device || selectedGames.length === 0) return false;
-    const isLinked = selectedGames.every((sg) =>
+    const isLinked = selectedGames.some((sg) =>
       device.installedGames.some((ig) => ig.rawgGameId === sg.rawgGameId),
     );
     return isLinked;
