@@ -141,7 +141,7 @@
 - [x] FIX-- fix the next js size warning on managegame page's images
 - [x] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
 - [x] BUG - When selected already linked game devicecard disabled but after selecting a game which is not linked while the linked game is selected the device card re-enabled --FIX THIS
-- [ ] Make managefoods page
+- [x] Make managefoods page
 - [ ] Connect backend controllers with manage foods page
 - [x] Make Unlinking Feature on manageGames page (give admin a select box where he can choose if he wants to link the game or unlink, handle gray out logic conditionally)
 - [ ] Make ManageDevices page

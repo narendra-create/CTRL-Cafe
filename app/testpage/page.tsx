@@ -6,20 +6,20 @@ import { mockupDevices } from "@/app/mockdata/deviceData";
 import type { deviceCardType } from "@/types/deviceTypes";
 import type { gameCardProps } from "@/types/gameTypes";
 
-// const deviceImageByType: Record<string, string> = {
-//   console: "/console-cutout.webp",
-//   pc: "/pc-cutout.webp",
-//   arcade: "/arcade-cutout.webp",
-//   vr: "/vr-cutout.webp",
-// };
+const deviceImageByType: Record<string, string> = {
+  console: "/console-cutout.webp",
+  pc: "/pc-cutout.webp",
+  arcade: "/arcade-cutout.webp",
+  vr: "/vr-cutout.webp",
+};
 
-// const mockDeviceCards: deviceCardType[] = mockupDevices.map((device, index) => ({
-//   id: device.id,
-//   name: device.deviceName,
-//   imageUrl: deviceImageByType[device.type] ?? "/new-device-cutout.webp",
-//   isNewDevice: index % 4 === 0,
-//   units: (index % 4) + 1,
-// }));
+const mockDeviceCards: deviceCardType[] = mockupDevices.map((device, index) => ({
+  id: device.id,
+  name: device.deviceName,
+  imageUrl: deviceImageByType[device.type] ?? "/new-device-cutout.webp",
+  isNewDevice: index % 4 === 0,
+  units: (index % 4) + 1,
+}));
 
 // const mockGameCards: gameCardProps[] = [
 //   {
@@ -125,14 +125,14 @@ import type { gameCardProps } from "@/types/gameTypes";
 // ];
 
 const TestPage = () => {
-  // const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]);
+  const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]);
   // const [selectedGameIds, setSelectedGameIds] = useState<string[]>([]);
 
-  // const handleDeviceClick = (isSelected: boolean, id: string) => {
-  //   setSelectedDeviceIds((prev) =>
-  //     isSelected ? [...prev, id] : prev.filter((item) => item !== id),
-  //   );
-  // };
+  const handleDeviceClick = (isSelected: boolean, id: string) => {
+    setSelectedDeviceIds((prev) =>
+      isSelected ? [...prev, id] : prev.filter((item) => item !== id),
+    );
+  };
 
   // const handleGameCheck = (id: string, checked?: boolean) => {
   //   setSelectedGameIds((prev) =>
@@ -142,7 +142,7 @@ const TestPage = () => {
 
   return (
     <main className="min-h-screen w-full bg-zinc-50 px-4 py-12 pt-24 dark:bg-zinc-950 md:px-8 2xl:px-16">
-      {/* <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-col gap-2">
           <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-zinc-100 md:text-3xl 2xl:text-4xl">
             Device Cards Preview ({mockDeviceCards.length})
@@ -162,7 +162,7 @@ const TestPage = () => {
             />
           ))}
         </div>
-      </div> */}
+      </div>
 
       {/* <div className="mx-auto mt-16 max-w-7xl">
         <div className="mb-8 flex flex-col gap-2">
