@@ -140,9 +140,10 @@
 - [x] Fix -- Games are still old when page changed
 - [x] FIX-- fix the next js size warning on managegame page's images
 - [x] Implement this feature - if selected game and device already linked show linked pill on both and disable link games button
+- [ ] BUG - When selected already linked game devicecard disabled but after selecting a game which is not linked while the linked game is selected the device card re-enabled --FIX THIS
 - [ ] Make managefoods page
 - [ ] Connect backend controllers with manage foods page
-- [ ] Make Unlinking Feature on manageGames page (give admin a select box where he can choose if he wants to link the game or unlink, handle gray out logic conditionally)
+- [x] Make Unlinking Feature on manageGames page (give admin a select box where he can choose if he wants to link the game or unlink, handle gray out logic conditionally)
 - [ ] Make ManageDevices page
 - [ ] connect controllers with managedevices
 - [ ] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
