@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/serverClient";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { revalidatePath } from "next/cache";
+import { deleteImageFromCloudinary, extractCloudinaryPublicId } from "@/lib/utils/imageFunctions";
 
 export const addItem = async (input: addFoodType): Promise<{
     success: boolean;
@@ -84,7 +85,17 @@ export const deleteFoodItems = async (id: string): Promise<{
     };
 
     try {
-        await db.delete(foodItems).where(eq(foodItems.id, id));
+        const [deleted] = await db.delete(foodItems).where(eq(foodItems.id, id)).returning({ imageUrl: foodItems.imageUrl });
+        if (!deleted) {
+            return {
+                success: false,
+                message: "FoodItem Not Found"
+            }
+        }
+        if (deleted.imageUrl) {
+            const publicId = extractCloudinaryPublicId(deleted.imageUrl);
+            await deleteImageFromCloudinary(publicId ?? deleted.imageUrl);
+        }
         return {
             success: true
         }
