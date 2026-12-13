@@ -100,11 +100,12 @@ export const deleteFoodItems = async (id: string): Promise<{
 export const toggleSnackStock = async (id: string): Promise<{
     success: boolean;
     message?: string;
+    currentAvailability?: boolean;
 }> => {
     try {
         const { error: authError } = await resolveAuthenticatedUser("admin");
         if (authError) return authError;
-        const [findSnack] = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(eq(foodItems.id, id)).returning({ id: foodItems.id });
+        const [findSnack] = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(eq(foodItems.id, id)).returning({ id: foodItems.id, isAvailable: foodItems.isAvailable });
         if (!findSnack) {
             return {
                 success: false,
@@ -112,7 +113,8 @@ export const toggleSnackStock = async (id: string): Promise<{
             }
         }
         return {
-            success: true
+            success: true,
+            currentAvailability: findSnack.isAvailable
         }
     }
     catch (err) {
