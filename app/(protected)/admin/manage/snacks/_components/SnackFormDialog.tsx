@@ -9,6 +9,7 @@ import {
   ImagePlus,
   IndianRupee,
   Sparkles,
+  Upload,
   Users,
   UtensilsCrossed,
   X,
@@ -19,6 +20,7 @@ import {
   type addFoodType,
 } from "@/lib/validations/foodValidation";
 import type { FoodCategory } from "@/types/foodTypes";
+import { uploadToCloudinary } from "@/lib/utils/imageFunctions";
 
 interface SnackFormDialogProps {
   open: boolean;
@@ -84,11 +86,7 @@ function parseDraftWithZod(draft: RawFormDraft): {
   }
 
   const servesNum = Number(draft.serves);
-  if (
-    !draft.serves.trim() ||
-    !Number.isInteger(servesNum) ||
-    servesNum < 1
-  ) {
+  if (!draft.serves.trim() || !Number.isInteger(servesNum) || servesNum < 1) {
     errors.serves = "Serves must be a whole number of at least 1.";
   }
 
@@ -229,6 +227,7 @@ function SnackFormContent({
   onAdd: (payload: addFoodType) => void | Promise<void>;
 }) {
   const baseId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<RawFormDraft>(INITIAL_DRAFT);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<
@@ -236,6 +235,31 @@ function SnackFormContent({
   >({});
   const [previewFailedUrl, setPreviewFailedUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    };
+  }, [localPreviewUrl]);
+
+  function clearSelectedFile() {
+    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    setSelectedFile(null);
+    setLocalPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    setSelectedFile(file);
+    setLocalPreviewUrl(URL.createObjectURL(file));
+  }
 
   function handleFieldChange<K extends FormFieldKey>(
     field: K,
@@ -285,16 +309,22 @@ function SnackFormContent({
 
     setSubmitting(true);
     try {
-      await onAdd(data);
+      let FinalImageUrl = data.imageUrl;
+      if (selectedFile) {
+        FinalImageUrl = await uploadToCloudinary(selectedFile, "food");
+      }
+      await onAdd({ ...data, imageUrl: FinalImageUrl });
     } finally {
       setSubmitting(false);
     }
   }
 
   const trimmedPreviewUrl = values.imageUrl.trim();
-  const showPreviewImage = Boolean(
-    trimmedPreviewUrl && previewFailedUrl !== trimmedPreviewUrl,
-  );
+  const activePreviewSrc =
+    localPreviewUrl ||
+    (trimmedPreviewUrl && previewFailedUrl !== trimmedPreviewUrl
+      ? trimmedPreviewUrl
+      : null);
 
   return (
     <div className="flex max-h-[90dvh] flex-col">
@@ -330,12 +360,16 @@ function SnackFormContent({
         {/* Preview + Name Row */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-2xl border border-paper-line bg-paper-track sm:h-28 sm:w-36 dark:border-zinc-700 dark:bg-zinc-800">
-            {showPreviewImage ? (
+            {activePreviewSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={trimmedPreviewUrl}
+                src={activePreviewSrc}
                 alt={values.name || "Snack preview"}
-                onError={() => setPreviewFailedUrl(trimmedPreviewUrl)}
+                onError={() => {
+                  if (!localPreviewUrl && trimmedPreviewUrl) {
+                    setPreviewFailedUrl(trimmedPreviewUrl);
+                  }
+                }}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -367,9 +401,7 @@ function SnackFormContent({
               onChange={(e) => handleFieldChange("name", e.target.value)}
               onBlur={() => handleFieldBlur("name")}
               aria-invalid={Boolean(touched.name && errors.name)}
-              aria-describedby={
-                errors.name ? `${baseId}-name-err` : undefined
-              }
+              aria-describedby={errors.name ? `${baseId}-name-err` : undefined}
               placeholder="e.g. Peri Peri Loaded Fries"
               className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-medium text-foreground transition-colors focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
             />
@@ -409,9 +441,7 @@ function SnackFormContent({
                     name="category"
                     value={option.value}
                     checked={selected}
-                    onChange={() =>
-                      handleFieldChange("category", option.value)
-                    }
+                    onChange={() => handleFieldChange("category", option.value)}
                     className="sr-only"
                   />
                   <CategoryPillIcon category={option.value} />
@@ -546,70 +576,119 @@ function SnackFormContent({
           )}
         </div>
 
-        {/* Image URL + Quick Presets (nullable in schema) */}
-        <div>
-          <label
-            htmlFor={`${baseId}-imageUrl`}
-            className="flex items-center gap-1.5 text-sm sm:text-base font-bold"
-          >
-            <ImagePlus className="size-4" aria-hidden="true" />
-            <span>Image URL (optional)</span>
-          </label>
-          <input
-            id={`${baseId}-imageUrl`}
-            name="imageUrl"
-            type="url"
-            value={values.imageUrl}
-            onChange={(e) => {
-              setPreviewFailedUrl(null);
-              handleFieldChange("imageUrl", e.target.value);
-            }}
-            onBlur={() => handleFieldBlur("imageUrl")}
-            aria-invalid={Boolean(touched.imageUrl && errors.imageUrl)}
-            aria-describedby={
-              errors.imageUrl ? `${baseId}-img-err` : `${baseId}-img-hint`
-            }
-            placeholder="https://images.pexels.com/photos/..."
-            className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-medium text-foreground focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
-          />
-          {touched.imageUrl && errors.imageUrl && (
-            <p
-              id={`${baseId}-img-err`}
-              className="mt-1.5 text-sm font-semibold text-red-600 dark:text-red-400"
+        {/* Upload Image File or Paste URL */}
+        <div className="space-y-3">
+          <div>
+            <label
+              htmlFor={`${baseId}-file`}
+              className="flex items-center gap-1.5 text-sm sm:text-base font-bold"
             >
-              {errors.imageUrl}
-            </p>
-          )}
-          <div
-            id={`${baseId}-img-hint`}
-            className="mt-2 flex flex-wrap items-center gap-2"
-          >
-            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-paper-muted dark:text-zinc-400">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              <span>Quick photo:</span>
-            </span>
-            {SAMPLE_IMAGE_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => {
-                  setPreviewFailedUrl(null);
-                  handleFieldChange("imageUrl", preset.url);
-                }}
-                className="cursor-pointer rounded-lg border border-paper-line bg-paper-track px-2.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:border-accent-foreground hover:bg-accent hover:text-accent-foreground dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-accent dark:hover:text-accent-foreground"
-              >
-                {preset.label}
-              </button>
-            ))}
-            {values.imageUrl && (
+              <Upload className="size-4" aria-hidden="true" />
+              <span>Upload photo (optional)</span>
+            </label>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+              <input
+                ref={fileInputRef}
+                id={`${baseId}-file`}
+                type="file"
+                accept="image/*"
+                onChange={handleFileSelect}
+                className="sr-only"
+              />
               <button
                 type="button"
-                onClick={() => handleFieldChange("imageUrl", "")}
-                className="cursor-pointer rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-paper-line bg-paper-track px-4 py-2 text-sm sm:text-base font-bold text-paper-foreground transition-colors hover:border-accent-foreground hover:bg-accent hover:text-accent-foreground dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-accent dark:hover:bg-accent dark:hover:text-accent-foreground"
               >
-                Clear photo
+                <Upload className="size-4" aria-hidden="true" />
+                <span>{selectedFile ? "Change photo" : "Choose image file"}</span>
               </button>
+
+              {selectedFile && (
+                <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-paper-line bg-paper-track/70 px-3 py-1.5 text-sm font-semibold dark:border-zinc-700 dark:bg-zinc-800">
+                  <span className="max-w-44 truncate">{selectedFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={clearSelectedFile}
+                    aria-label="Remove selected image file"
+                    className="cursor-pointer rounded-md p-0.5 text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`${baseId}-imageUrl`}
+              className="flex items-center gap-1.5 text-sm sm:text-base font-bold"
+            >
+              <ImagePlus className="size-4" aria-hidden="true" />
+              <span>Or paste image URL (optional)</span>
+            </label>
+            <input
+              id={`${baseId}-imageUrl`}
+              name="imageUrl"
+              type="url"
+              value={values.imageUrl}
+              onChange={(e) => {
+                setPreviewFailedUrl(null);
+                if (selectedFile) clearSelectedFile();
+                handleFieldChange("imageUrl", e.target.value);
+              }}
+              onBlur={() => handleFieldBlur("imageUrl")}
+              aria-invalid={Boolean(touched.imageUrl && errors.imageUrl)}
+              aria-describedby={
+                errors.imageUrl ? `${baseId}-img-err` : `${baseId}-img-hint`
+              }
+              placeholder="https://images.pexels.com/photos/..."
+              className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-medium text-foreground focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
+            />
+            {touched.imageUrl && errors.imageUrl && (
+              <p
+                id={`${baseId}-img-err`}
+                className="mt-1.5 text-sm font-semibold text-red-600 dark:text-red-400"
+              >
+                {errors.imageUrl}
+              </p>
             )}
+            <div
+              id={`${baseId}-img-hint`}
+              className="mt-2 flex flex-wrap items-center gap-2"
+            >
+              <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-paper-muted dark:text-zinc-400">
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                <span>Quick photo:</span>
+              </span>
+              {SAMPLE_IMAGE_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setPreviewFailedUrl(null);
+                    clearSelectedFile();
+                    handleFieldChange("imageUrl", preset.url);
+                  }}
+                  className="cursor-pointer rounded-lg border border-paper-line bg-paper-track px-2.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:border-accent-foreground hover:bg-accent hover:text-accent-foreground dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-accent dark:hover:text-accent-foreground"
+                >
+                  {preset.label}
+                </button>
+              ))}
+              {(values.imageUrl || selectedFile) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSelectedFile();
+                    handleFieldChange("imageUrl", "");
+                  }}
+                  className="cursor-pointer rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                >
+                  Clear photo
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
