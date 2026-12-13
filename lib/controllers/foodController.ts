@@ -3,8 +3,9 @@ import { db } from "@/src/index";
 import { addFoodInput, type addFoodType } from "@/lib/validations/foodValidation";
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
 import { foodItems } from "@/src/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/serverClient";
+import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 
 export const addItem = async (input: addFoodType): Promise<{
     success: boolean;
@@ -95,3 +96,30 @@ export const deleteFoodItems = async (id: string): Promise<{
         }
     }
 };
+
+export const toggleSnackStock = async (id: string): Promise<{
+    success: boolean;
+    message?: string;
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const [findSnack] = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(eq(foodItems.id, id)).returning({ id: foodItems.id });
+        if (!findSnack) {
+            return {
+                success: false,
+                message: "Snack Not Found"
+            }
+        }
+        return {
+            success: true
+        }
+    }
+    catch (err) {
+        console.error("[toggleSnackStock]: ", err);
+        return {
+            success: false,
+            message: "Something Went wrong"
+        }
+    }
+}
