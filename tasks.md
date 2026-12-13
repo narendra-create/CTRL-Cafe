@@ -83,7 +83,7 @@
 - [x] Make a minimal navbar.
 - [x] Make the rewards page.
 - [x] Add goodlooking react icons in all pages.
-- [ ] add cloudinary signature generate in frontend
+- [x] add cloudinary signature generate in frontend
 - [ ] add cloudinary image upload then food item upload in fooditems page of frontend
 - [x] fix layout issue in register page
 - [x] Make Footer
