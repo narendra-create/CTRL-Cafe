@@ -630,7 +630,7 @@ export default function ReviewClient({
         tagline: staticMeta.tagline,
         features: staticMeta.features,
         stations: group.stations.map((s, stIdx) => ({
-          id: s.stationId,
+          id: s.id,
           name: s.stationLabel || `Station ${stIdx + 1}`,
           stationNumber: stIdx + 1,
           players: s.players,
