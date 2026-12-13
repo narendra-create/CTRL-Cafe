@@ -1,4 +1,3 @@
-import cloudinary from "@/lib/setup-files/cloudinary.config";
 
 export async function uploadToCloudinary(file: File, type: "food" | "device" | "profile_picture") {
     if (!file.type.startsWith("image/")) {
@@ -80,43 +79,5 @@ export function extractCloudinaryPublicId(imageUrl: string): string | null {
         return match?.[1] ?? null;
     } catch {
         return null;
-    }
-}
-
-export async function deleteImageFromCloudinary(publicId: string): Promise<{ success: boolean; result?: string; message?: string }> {
-    if (!publicId?.trim()) {
-        return { success: false, message: "Missing public_id or URL" };
-    };
-
-    const publicIdfinal = publicId.startsWith("http")
-        ? extractCloudinaryPublicId(publicId)
-        : publicId.trim();
-
-    if (!publicIdfinal) {
-        return {
-            success: false,
-            message: "publicId can't be null",
-            result: "skipped"
-        }
-    }
-
-    try {
-        const res = await cloudinary.uploader.destroy(publicIdfinal, {
-            invalidate: true,
-            resource_type: "image"
-        });
-
-        if (res?.result === "ok" || res?.result === "not found") {
-            return { success: true, result: res.result };
-        };
-
-        return {
-            success: true,
-            message: `Unexpected Cloudinary response: ${res?.result ?? "unknown"}`,
-            result: res?.result
-        }
-    } catch (err) {
-        console.error("[deleteCloudinaryImage]:", err);
-        return { success: false, message: "Failed to delete image from Cloudinary" };
     }
 }
