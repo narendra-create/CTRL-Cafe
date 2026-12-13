@@ -7,7 +7,8 @@ import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/serverClient";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { revalidatePath } from "next/cache";
-import { deleteImageFromCloudinary, extractCloudinaryPublicId } from "@/lib/utils/imageFunctions";
+import { extractCloudinaryPublicId } from "@/lib/utils/imageFunctions";
+import { deleteImageFromCloudinary } from "@/lib/utils/cloudinaryServer";
 
 export const addItem = async (input: addFoodType): Promise<{
     success: boolean;
