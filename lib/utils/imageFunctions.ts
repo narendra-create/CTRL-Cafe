@@ -93,7 +93,7 @@ export async function deleteImageFromCloudinary(publicId: string): Promise<{ suc
         : publicId.trim();
 
     try {
-        const res = await cloudinary.uploader.destroy(publicId, {
+        const res = await cloudinary.uploader.destroy(publicIdfinal ?? publicId, {
             invalidate: true,
             resource_type: "image"
         });
