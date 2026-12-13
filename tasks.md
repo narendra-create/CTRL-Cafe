@@ -84,7 +84,7 @@
 - [x] Make the rewards page.
 - [x] Add goodlooking react icons in all pages.
 - [x] add cloudinary signature generate in frontend
-- [ ] add cloudinary image upload then food item upload in fooditems page of frontend
+- [x] add cloudinary image upload then food item upload in fooditems page of frontend
 - [x] fix layout issue in register page
 - [x] Make Footer
 - [x] Wire up new profile controller functions in setttings page
