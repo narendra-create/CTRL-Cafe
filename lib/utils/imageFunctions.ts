@@ -92,8 +92,16 @@ export async function deleteImageFromCloudinary(publicId: string): Promise<{ suc
         ? extractCloudinaryPublicId(publicId)
         : publicId.trim();
 
+    if (!publicIdfinal) {
+        return {
+            success: false,
+            message: "publicId can't be null",
+            result: "skipped"
+        }
+    }
+
     try {
-        const res = await cloudinary.uploader.destroy(publicIdfinal ?? publicId, {
+        const res = await cloudinary.uploader.destroy(publicIdfinal, {
             invalidate: true,
             resource_type: "image"
         });
