@@ -160,6 +160,22 @@ export const foodItems = pgTable("food_items", {
             AND account_type = 'admin'
         )`
         }),
+        pgPolicy("only_admins_can_update_fooditems", {
+            for: "update",
+            to: authenticatedRole,
+            using: sql`
+            EXISTS (
+                SELECT 1 FROM profiles
+                WHERE id = ${authUid}
+                AND account_type = 'admin'
+            )`,
+            withCheck: sql`
+            EXISTS (
+               SELECT 1 FROM profiles
+               WHERE id = ${authUid}
+               AND account_type = 'admin'
+            )`
+        }),
 
         //Indexes
         index("fooditems_availability_idx").on(table.isAvailable),
