@@ -30,7 +30,11 @@ import type {
   SnackCategoryFilter,
   SnackSortOption,
 } from "@/types/foodTypes";
-import { addItem, deleteFoodItems } from "@/lib/controllers/foodController";
+import {
+  addItem,
+  deleteFoodItems,
+  toggleSnackStock,
+} from "@/lib/controllers/foodController";
 import { useRouter } from "next/navigation";
 
 interface ManageSnacksClientProps {
@@ -88,6 +92,7 @@ export default function ManageSnacksClient({
       }
     };
   }, []);
+  useEffect(() => setSnacks(initialSnacks), [initialSnacks]);
 
   const stats = useMemo(() => {
     const total = snacks.length;
@@ -178,7 +183,6 @@ export default function ManageSnacksClient({
     categoryFilter !== "all" ||
     availabilityFilter !== "all";
 
-  // --placeholder: replace local state push with `await addItem(payload)` from "@/lib/controllers/foodController"
   async function handleAddSnack(payload: addFoodType) {
     const res = await addItem(payload);
     if (!res.success) {
@@ -197,24 +201,25 @@ export default function ManageSnacksClient({
     router.refresh();
   }
 
-  // --placeholder: wire availability toggle to your new foodController toggle server action
-  function handleToggleAvailability(
-    id: string | number,
-    nextAvailable: boolean,
-  ) {
+  async function handleToggleAvailability(id: string | number) {
     const strId = String(id);
+    const result = await toggleSnackStock(strId);
+    if (!result.success) {
+      toast.add({
+        type: "error",
+        description: result.message!,
+      });
+      return;
+    }
     const target = snacks.find((item) => item.id === strId);
-    setSnacks((prev) =>
-      prev.map((item) =>
-        item.id === strId ? { ...item, isAvailable: nextAvailable } : item,
-      ),
-    );
+
     if (target) {
       toast.add({
-        type: nextAvailable ? "success" : "info",
-        description: `${target.name} marked as ${nextAvailable ? "Available" : "Sold out"}.`,
+        type: "success",
+        description: `${target.name} marked as ${result.currentAvailability ? "Available" : "Sold out"}.`,
       });
     }
+    router.refresh();
   }
 
   async function handleRequestDelete(id: string | number) {
@@ -229,7 +234,14 @@ export default function ManageSnacksClient({
         return;
       }
       const target = snacks.find((item) => item.id === strId);
-      setSnacks((prev) => prev.filter((item) => item.id !== strId));
+      const result = await deleteFoodItems(strId);
+      if (!result.success) {
+        toast.add({
+          type: "error",
+          title: "Unable To delete",
+          description: result.message!,
+        });
+      }
       setConfirmDeleteId(null);
       if (deleteTimerRef.current) {
         clearTimeout(deleteTimerRef.current);
@@ -241,7 +253,7 @@ export default function ManageSnacksClient({
           description: `Removed "${target.name}" from the menu.`,
         });
       }
-      return;
+      return router.refresh();
     }
 
     setConfirmDeleteId(strId);
@@ -674,7 +686,7 @@ export default function ManageSnacksClient({
         items={snacks}
         activeCategory={categoryFilter}
         onSelectCategory={setCategoryFilter}
-        onRestockItem={(id) => handleToggleAvailability(id, true)}
+        onRestockItem={(id) => handleToggleAvailability(id)}
         onRestockAll={handleRestockAll}
         onExportCsv={handleExportCsv}
       />
