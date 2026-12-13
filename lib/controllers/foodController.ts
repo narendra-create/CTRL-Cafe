@@ -6,6 +6,7 @@ import { foodItems } from "@/src/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/serverClient";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { revalidatePath } from "next/cache";
 
 export const addItem = async (input: addFoodType): Promise<{
     success: boolean;
@@ -39,6 +40,7 @@ export const addItem = async (input: addFoodType): Promise<{
             serves: parsed.serves
         });
 
+        revalidatePath("/admin/manage/snacks");
         return { success: true }
     }
     catch (err: any) {
