@@ -1,7 +1,7 @@
 "use server";
 import { db } from "@/src/index";
 import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
-import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte, notInArray } from "drizzle-orm";
+import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte, notInArray, count } from "drizzle-orm";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
@@ -1432,6 +1432,155 @@ export const getOngoingSessions = async (): Promise<{
         return {
             success: false,
             message: "Server Error"
+        }
+    }
+};
+export const get20DaysUpcomingBookingsAdmin = async (): Promise<{
+    success: boolean;
+    message?: string;
+    data?: Array<{
+        id: string,
+        name: string,
+        startTime: Date,
+        endTime: Date,
+        bookedStations: string[]
+    }>
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const now = new Date();
+        const next20Days = new Date(
+            now.getTime() + 20 * 24 * 60 * 60 * 1000
+        );
+        const foundBookings = await db.select({
+            id: bookings.id,
+            guestName: bookings.guestName,
+            bookingMethod: bookings.bookingSource,
+            userName: profiles.fullName ?? "Anonymous",
+
+            startTime: bookings.startTime,
+            endTime: bookings.endTime,
+
+            bookedStations: sql<string[] | null>`
+                array_agg(${gameStations.stationLabel})
+                FILTER (WHERE ${gameStations.id} IS NOT NULL)
+                `
+        })
+            .from(bookings)
+            .innerJoin(bookingStations, eq(bookings.id, bookingStations.bookingId))
+            .leftJoin(gameStations, eq(bookingStations.gameStationId, gameStations.id))
+            .leftJoin(profiles, eq(bookings.userId, profiles.id))
+            .where(and(
+                eq(bookings.bookingStatus, "confirmed"),
+                gte(bookings.startTime, now),
+                lte(bookings.startTime, new Date(next20Days))
+            ))
+            .groupBy(
+                bookings.id,
+                bookings.guestName,
+                bookings.bookingSource,
+                profiles.fullName,
+                bookings.startTime,
+                bookings.endTime
+            )
+            .orderBy(asc(bookings.startTime));
+
+        const responseObject = foundBookings.map((b) => {
+            const name = b.bookingMethod === "online" ? b.userName : b.guestName;
+            return {
+                id: b.id,
+                name: name ?? "Anonymous",
+                startTime: b.startTime,
+                endTime: b.endTime,
+                bookedStations: b.bookedStations ? b.bookedStations : []
+            }
+        });
+
+        return {
+            success: true,
+            data: responseObject
+        }
+    }
+    catch (err) {
+        console.error("[get20DaysUpcomingBookings]: ", err);
+        return {
+            success: false,
+            message: "Something Went wrong"
+        }
+    }
+};
+
+type getBookingHistoryAdminData = {
+    bookingDetails: typeof bookings.$inferSelect;
+    userDetails: {
+        userName?: string | null;
+        userPhone?: string | null;
+    };
+}
+
+export const getBookingHistoryAdmin = async (pageInput: number): Promise<{
+    success: boolean;
+    message?: string;
+    data?: getBookingHistoryAdminData[]
+    nextPage?: number | string | null;
+    hasNextPage?: boolean;
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const now = new Date();
+        const page = Math.max(1, Math.floor(Number(pageInput) || 1));
+        const pageSize = 12;
+        const offset = (page - 1) * pageSize;
+        const [data, countResult] = await Promise.all([
+            db.select({
+                bookingDetails: bookings,
+                userDetails: {
+                    profileName: profiles.fullName,
+                    profilePhone: profiles.phone,
+                }
+            }).from(bookings)
+                .leftJoin(profiles, eq(bookings.userId, profiles.id))
+                .where(and(
+                    lt(bookings.endTime, now),
+                    lt(bookings.createdAt, now),
+                    notInArray(bookings.bookingStatus, ["hold", "pending"])
+                ))
+                .orderBy(desc(bookings.startTime), desc(bookings.id)).limit(pageSize).offset(offset),
+
+            db.select({ total: count() }).from(bookings).where(and(
+                lt(bookings.endTime, now),
+                lt(bookings.createdAt, now),
+                notInArray(bookings.bookingStatus, ["hold", "pending"])
+            ))
+        ]);
+
+        const total = countResult[0].total;
+        const totalPages = Math.ceil(total / pageSize);
+
+        const mappeddata: getBookingHistoryAdminData[] = data.map((b) => {
+            return {
+                bookingDetails: b.bookingDetails,
+                userDetails: {
+                    userName: b.userDetails?.profileName?.trim() || b.bookingDetails.guestName?.trim() || null,
+                    userPhone: b.userDetails?.profilePhone?.trim() || b.bookingDetails.guestPhone?.trim() || null
+                }
+            }
+        })
+
+        return {
+            success: true,
+            data: mappeddata,
+            hasNextPage: page < totalPages,
+            nextPage: page < totalPages ? page + 1 : null
+        }
+    }
+    catch (err) {
+        console.error("[getBookingHistoryAdmin]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
         }
     }
 }
