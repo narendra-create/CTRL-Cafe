@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant user-dashboard (&:where(body:has(#user-dashboard-heading) *));
 
 :root {
   --background: oklch(0.9525 0.0181 89.36);
@@ -103,4 +104,3 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
-
