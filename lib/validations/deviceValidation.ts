@@ -22,7 +22,7 @@ export const updateDeviceSchema = z.object({
 
 export const addStationToDeviceSchema = z.object({
     deviceId: z.uuid(),
-    frontendLabel: z.string().optional(),
+    frontendLabel: z.string().max(11).optional(),
     maintainance: z.boolean().optional()
 });
 
