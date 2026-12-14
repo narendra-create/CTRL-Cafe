@@ -50,22 +50,6 @@ const CATEGORY_OPTIONS: Array<{
   { value: "dessert", label: "Dessert" },
 ];
 
-// --placeholder: sample image presets for quick UI testing; replace with Cloudinary upload later
-const SAMPLE_IMAGE_PRESETS = [
-  {
-    label: "Loaded Fries",
-    url: "https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg",
-  },
-  {
-    label: "Iced Coffee",
-    url: "https://images.pexels.com/photos/2615323/pexels-photo-2615323.jpeg",
-  },
-  {
-    label: "Choco Brownie",
-    url: "https://images.pexels.com/photos/45202/brownie-dessert-cake-sweet-45202.jpeg",
-  },
-];
-
 const INITIAL_DRAFT: RawFormDraft = {
   name: "",
   description: "",
@@ -601,7 +585,9 @@ function SnackFormContent({
                 className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-paper-line bg-paper-track px-4 py-2 text-sm sm:text-base font-bold text-paper-foreground transition-colors hover:border-accent-foreground hover:bg-accent hover:text-accent-foreground dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-accent dark:hover:bg-accent dark:hover:text-accent-foreground"
               >
                 <Upload className="size-4" aria-hidden="true" />
-                <span>{selectedFile ? "Change photo" : "Choose image file"}</span>
+                <span>
+                  {selectedFile ? "Change photo" : "Choose image file"}
+                </span>
               </button>
 
               {selectedFile && (
@@ -658,24 +644,6 @@ function SnackFormContent({
               id={`${baseId}-img-hint`}
               className="mt-2 flex flex-wrap items-center gap-2"
             >
-              <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-paper-muted dark:text-zinc-400">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-                <span>Quick photo:</span>
-              </span>
-              {SAMPLE_IMAGE_PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => {
-                    setPreviewFailedUrl(null);
-                    clearSelectedFile();
-                    handleFieldChange("imageUrl", preset.url);
-                  }}
-                  className="cursor-pointer rounded-lg border border-paper-line bg-paper-track px-2.5 py-1 text-xs sm:text-sm font-semibold transition-colors hover:border-accent-foreground hover:bg-accent hover:text-accent-foreground dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-accent dark:hover:text-accent-foreground"
-                >
-                  {preset.label}
-                </button>
-              ))}
               {(values.imageUrl || selectedFile) && (
                 <button
                   type="button"
