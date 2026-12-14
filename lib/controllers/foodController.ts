@@ -3,7 +3,7 @@ import { db } from "@/src/index";
 import { addFoodInput, type addFoodType } from "@/lib/validations/foodValidation";
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
 import { foodItems } from "@/src/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/serverClient";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { revalidatePath } from "next/cache";
@@ -111,7 +111,7 @@ export const deleteFoodItems = async (id: string): Promise<{
     }
 };
 
-export const toggleSnackStock = async (id: string): Promise<{
+export const toggleSnackAvailability = async (id: string): Promise<{
     success: boolean;
     message?: string;
     currentAvailability?: boolean;
@@ -132,10 +132,44 @@ export const toggleSnackStock = async (id: string): Promise<{
         }
     }
     catch (err) {
-        console.error("[toggleSnackStock]: ", err);
+        console.error("[toggleSnackAvailability]: ", err);
         return {
             success: false,
             message: "Something Went wrong"
+        }
+    }
+};
+
+export const bulkToggleSnackAvailability = async (itemIds: string[]): Promise<{
+    success: boolean;
+    message?: string;
+}> => {
+    try {
+        if (!itemIds || itemIds.length < 1) {
+            return {
+                success: false,
+                message: "Please Select atleast one Item"
+            }
+        };
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+
+        const updateSnacks = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(inArray(foodItems.id, itemIds)).returning({ id: foodItems.id });
+        if (updateSnacks.length === 0) {
+            return {
+                success: false,
+                message: "Snacks Not Found"
+            }
+        };
+        return {
+            success: true
+        }
+    }
+    catch (err) {
+        console.error("[bulkToggleSnackAvailability]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
         }
     }
 }
