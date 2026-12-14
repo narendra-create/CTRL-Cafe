@@ -8,7 +8,7 @@ const ThemeChangeButton = ({ className }: { className?: string }) => {
   return (
     <button
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      className={`dark:text-yellow-500 text-neutral-700 place-items-center place-content-center md:text-xl ${className}`}
+      className={`dark:text-yellow-500 user-dashboard:dark:text-yellow-800 text-neutral-700 place-items-center place-content-center md:text-xl ${className}`}
     >
       <Sun className="hidden dark:block w-full h-full" fill="currentColor" />
       <Moon className="dark:hidden w-full h-full" fill="currentColor" />
