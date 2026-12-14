@@ -13,13 +13,22 @@ import { DEVICE_TYPE_META } from "@/lib/utils/deviceHelpers";
 import { DeviceCategoryIcon } from "@/app/custom-components/cards/ManageDeviceCard";
 import type { DeviceCategory, DeviceWithStations } from "@/types/deviceTypes";
 
+export interface DialogActionResult {
+  success: boolean;
+  message?: string;
+}
+
 interface DeviceFormDialogProps {
   open: boolean;
   editingDevice: DeviceWithStations | null;
   defaultType?: DeviceCategory;
   onClose: () => void;
-  onAddDevice: (input: deviceAddInput) => void | Promise<void>;
-  onUpdateDevice: (input: updateDeviceInput) => void | Promise<void>;
+  onAddDevice: (
+    input: deviceAddInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
+  onUpdateDevice: (
+    input: updateDeviceInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
 }
 
 interface DeviceDraft {
@@ -229,18 +238,26 @@ function DeviceFormContent({
   editingDevice: DeviceWithStations | null;
   defaultType: DeviceCategory;
   onRequestClose: () => void;
-  onAddDevice: (input: deviceAddInput) => void | Promise<void>;
-  onUpdateDevice: (input: updateDeviceInput) => void | Promise<void>;
+  onAddDevice: (
+    input: deviceAddInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
+  onUpdateDevice: (
+    input: updateDeviceInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
 }) {
   const baseId = useId();
   const [values, setValues] = useState<DeviceDraft>(() =>
     buildInitialDraft(editingDevice, defaultType),
   );
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   function updateField<K extends FieldKey>(field: K, value: DeviceDraft[K]) {
     setValues((prev) => ({ ...prev, [field]: value }));
+    if (submitError) {
+      setSubmitError(null);
+    }
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -261,6 +278,7 @@ function DeviceFormContent({
     e.preventDefault();
     const result = validateDeviceDraft(values, editingDevice);
     setErrors(result.errors);
+    setSubmitError(null);
 
     const firstError = Object.keys(result.errors)[0] as FieldKey | undefined;
     if (firstError) {
@@ -270,12 +288,21 @@ function DeviceFormContent({
 
     setSubmitting(true);
     try {
-      if (editingDevice && result.updatePayload) {
-        await onUpdateDevice(result.updatePayload);
-      } else if (!editingDevice && result.addPayload) {
-        await onAddDevice(result.addPayload);
+      const actionResult =
+        editingDevice && result.updatePayload
+          ? await onUpdateDevice(result.updatePayload)
+          : !editingDevice && result.addPayload
+            ? await onAddDevice(result.addPayload)
+            : undefined;
+      if (actionResult && !actionResult.success) {
+        setSubmitError(
+          actionResult.message ?? "Could not save device. Please try again.",
+        );
+        return;
       }
       onRequestClose();
+    } catch {
+      setSubmitError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -550,6 +577,15 @@ function DeviceFormContent({
             )}
           </div>
         </div>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-600/40 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-500/40 dark:text-red-400"
+          >
+            {submitError}
+          </div>
+        )}
 
         {/* Footer Actions */}
         <div className="flex flex-col-reverse gap-3 border-t border-paper-line pt-4 sm:flex-row sm:justify-end dark:border-zinc-800">

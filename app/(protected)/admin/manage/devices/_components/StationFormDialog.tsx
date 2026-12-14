@@ -8,11 +8,18 @@ import type { DeviceWithStations } from "@/types/deviceTypes";
 
 const MAX_STATION_LABEL_LENGTH = 11;
 
+interface DialogActionResult {
+  success: boolean;
+  message?: string;
+}
+
 interface StationFormDialogProps {
   open: boolean;
   device: DeviceWithStations | null;
   onClose: () => void;
-  onAddStation: (input: addStationToDeviceInput) => void | Promise<void>;
+  onAddStation: (
+    input: addStationToDeviceInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
 }
 
 /**
@@ -100,13 +107,16 @@ function StationFormContent({
   titleId: string;
   device: DeviceWithStations;
   onRequestClose: () => void;
-  onAddStation: (input: addStationToDeviceInput) => void | Promise<void>;
+  onAddStation: (
+    input: addStationToDeviceInput,
+  ) => DialogActionResult | void | Promise<DialogActionResult | void>;
 }) {
   const baseId = useId();
   const nextNumber = device.game_stations.length + 1;
   const [frontendLabel, setFrontendLabel] = useState("");
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -120,13 +130,22 @@ function StationFormContent({
     }
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
-      await onAddStation({
+      const actionResult = await onAddStation({
         deviceId: device.id,
         frontendLabel: trimmedFrontend || undefined,
         maintainance: isMaintenance,
       });
+      if (actionResult && !actionResult.success) {
+        setSubmitError(
+          actionResult.message ?? "Could not add station. Please try again.",
+        );
+        return;
+      }
       onRequestClose();
+    } catch {
+      setSubmitError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -197,6 +216,7 @@ function StationFormContent({
                 e.target.value.slice(0, MAX_STATION_LABEL_LENGTH),
               );
               if (error) setError(null);
+              if (submitError) setSubmitError(null);
             }}
             aria-invalid={Boolean(error)}
             aria-describedby={
@@ -253,10 +273,22 @@ function StationFormContent({
             id={`${baseId}-maintenance`}
             type="checkbox"
             checked={isMaintenance}
-            onChange={(e) => setIsMaintenance(e.target.checked)}
+            onChange={(e) => {
+              setIsMaintenance(e.target.checked);
+              if (submitError) setSubmitError(null);
+            }}
             className="size-5 shrink-0 cursor-pointer accent-amber-500"
           />
         </label>
+
+        {submitError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-600/40 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-500/40 dark:text-red-400"
+          >
+            {submitError}
+          </div>
+        )}
 
         <div className="flex flex-col-reverse gap-3 border-t border-paper-line pt-4 sm:flex-row sm:justify-end dark:border-zinc-800">
           <button

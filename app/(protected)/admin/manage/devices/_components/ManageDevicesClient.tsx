@@ -20,6 +20,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
   DEVICE_TYPE_META,
@@ -35,7 +36,7 @@ import ManageDeviceCard, {
   DeviceCategoryIcon,
   DeviceStatusBadge,
 } from "@/app/custom-components/cards/ManageDeviceCard";
-import DeviceFormDialog from "./DeviceFormDialog";
+import DeviceFormDialog, { type DialogActionResult } from "./DeviceFormDialog";
 import StationFormDialog from "./StationFormDialog";
 import type {
   DeviceCategory,
@@ -83,6 +84,8 @@ export default function ManageDevicesClient({
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inspectorRef = useRef<HTMLElement>(null);
+  const pendingToastRef = useRef<Parameters<typeof toast.add>[0] | null>(null);
+  const busyActionsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     return () => {
@@ -164,14 +167,98 @@ export default function ManageDevicesClient({
     setDeviceDialogOpen(true);
   }
 
+  function flushPendingToast() {
+    const nextToast = pendingToastRef.current;
+    if (!nextToast) return;
+    pendingToastRef.current = null;
+    // Wait a frame so dialog dismissal & focus return settle before announcing the toast.
+    requestAnimationFrame(() => toast.add(nextToast));
+  }
+
+  async function submitDialogAction<
+    T extends { success: boolean; message?: string },
+  >(
+    action: (() => Promise<T>) | undefined,
+    fallbackError: string,
+    buildSuccessToast: (result: T) => Parameters<typeof toast.add>[0],
+  ): Promise<DialogActionResult | void> {
+    if (!action) return;
+    try {
+      const result = await action();
+      if (!result.success) {
+        return {
+          success: false,
+          message: result.message ?? fallbackError,
+        };
+      }
+      pendingToastRef.current = buildSuccessToast(result);
+      return { success: true };
+    } catch {
+      return {
+        success: false,
+        message: fallbackError,
+      };
+    }
+  }
+
+  async function runInlineAction<
+    T extends { success: boolean; message?: string },
+  >(
+    actionKey: string,
+    action: (() => Promise<T>) | undefined,
+    errorTitle: string,
+    fallbackErrorDescription: string,
+    onSuccess: (result: T) => void,
+  ) {
+    if (!action || busyActionsRef.current.has(actionKey)) return;
+    busyActionsRef.current.add(actionKey);
+    try {
+      const result = await action();
+      if (!result.success) {
+        toast.add({
+          type: "error",
+          title: errorTitle,
+          description: result.message ?? fallbackErrorDescription,
+        });
+        return;
+      }
+      onSuccess(result);
+    } catch {
+      toast.add({
+        type: "error",
+        title: errorTitle,
+        description: fallbackErrorDescription,
+      });
+    } finally {
+      busyActionsRef.current.delete(actionKey);
+    }
+  }
+
   async function handleSubmitAddDevice(input: deviceAddInput) {
-    // --todo: handle returned result, show toast, and refresh or update devices list
-    await onAddDevice?.(input);
+    return submitDialogAction(
+      onAddDevice ? () => onAddDevice(input) : undefined,
+      "Could not add device.",
+      () => ({
+        type: "success",
+        title: "Device added",
+        description:
+          input.units === 0
+            ? `${input.deviceName} added with no stations yet.`
+            : `${input.deviceName} added with ${input.units} ${input.units === 1 ? "station" : "stations"}.`,
+      }),
+    );
   }
 
   async function handleSubmitUpdateDevice(input: updateDeviceInput) {
-    // --todo: handle returned result, show toast, and refresh or update devices list
-    await onUpdateDevice?.(input);
+    return submitDialogAction(
+      onUpdateDevice ? () => onUpdateDevice(input) : undefined,
+      "Could not update device.",
+      (result) => ({
+        type: "success",
+        title: "Device updated",
+        description: `${result.data?.deviceName ?? input.deviceName ?? "Device"} changes saved.`,
+      }),
+    );
   }
 
   async function handleDeleteDeviceClick(device: DeviceWithStations) {
@@ -181,13 +268,37 @@ export default function ManageDevicesClient({
       return;
     }
     clearArmedDelete();
-    // --todo: handle returned result, show toast, and remove device from state / refresh
-    await onDeleteDevice?.(device.id);
+    await runInlineAction(
+      key,
+      onDeleteDevice ? () => onDeleteDevice(device.id) : undefined,
+      "Could not delete device",
+      `Failed to delete ${device.deviceName}.`,
+      () => {
+        toast.add({
+          type: "success",
+          title: "Device deleted",
+          description: `${device.deviceName} and its stations were removed.`,
+        });
+      },
+    );
   }
 
   async function handleSubmitAddStation(input: addStationToDeviceInput) {
-    // --todo: handle returned result, show toast, and add station to state / refresh
-    await onAddStation?.(input);
+    const deviceName = devices.find((d) => d.id === input.deviceId)?.deviceName;
+    const stationLabel = input.frontendLabel
+      ? `"${input.frontendLabel}"`
+      : "New station";
+    const statusSuffix = input.maintainance ? " in maintenance" : "";
+
+    return submitDialogAction(
+      onAddStation ? () => onAddStation(input) : undefined,
+      "Could not add station.",
+      () => ({
+        type: "success",
+        title: "Station added",
+        description: `${stationLabel} added to ${deviceName ?? "device"}${statusSuffix}.`,
+      }),
+    );
   }
 
   async function handleDeleteStationClick(stationId: string) {
@@ -197,13 +308,52 @@ export default function ManageDevicesClient({
       return;
     }
     clearArmedDelete();
-    // --todo: handle returned result, show toast, and remove station from state / refresh
-    await onDeleteStation?.(stationId);
+    const deviceName = selectedDevice?.deviceName;
+    const stationLabel = selectedDevice?.game_stations.find(
+      (s) => s.id === stationId,
+    )?.frontendLabel;
+
+    await runInlineAction(
+      key,
+      onDeleteStation ? () => onDeleteStation(stationId) : undefined,
+      "Could not delete station",
+      "Failed to delete station.",
+      () => {
+        toast.add({
+          type: "success",
+          title: "Station deleted",
+          description: stationLabel
+            ? `${stationLabel} removed from ${deviceName ?? "device"}.`
+            : "Station removed.",
+        });
+      },
+    );
   }
 
   async function handleToggleMaintenance(stationId: string) {
-    // --todo: handle returned result, show toast, and update station isActive state / refresh
-    await onToggleStationMaintenance?.(stationId);
+    const deviceName = selectedDevice?.deviceName;
+    const stationLabel = selectedDevice?.game_stations.find(
+      (s) => s.id === stationId,
+    )?.frontendLabel;
+
+    await runInlineAction(
+      `maintenance:${stationId}`,
+      onToggleStationMaintenance
+        ? () => onToggleStationMaintenance(stationId)
+        : undefined,
+      "Could not update station",
+      "Failed to update maintenance status.",
+      (result) => {
+        const inMaintenance = Boolean(result.currentlyInMaintainance);
+        toast.add({
+          type: "success",
+          title: inMaintenance ? "Station in maintenance" : "Station is live",
+          description: stationLabel
+            ? `${stationLabel} (${deviceName ?? "device"}) is now ${inMaintenance ? "in maintenance" : "open for booking"}.`
+            : `Station is now ${inMaintenance ? "in maintenance" : "open for booking"}.`,
+        });
+      },
+    );
   }
 
   const ringStyle =
@@ -753,6 +903,7 @@ export default function ManageDevicesClient({
         onClose={() => {
           setDeviceDialogOpen(false);
           setEditingDevice(null);
+          flushPendingToast();
         }}
         onAddDevice={handleSubmitAddDevice}
         onUpdateDevice={handleSubmitUpdateDevice}
@@ -762,7 +913,10 @@ export default function ManageDevicesClient({
       <StationFormDialog
         open={stationDialogOpen}
         device={selectedDevice}
-        onClose={() => setStationDialogOpen(false)}
+        onClose={() => {
+          setStationDialogOpen(false);
+          flushPendingToast();
+        }}
         onAddStation={handleSubmitAddStation}
       />
     </main>
