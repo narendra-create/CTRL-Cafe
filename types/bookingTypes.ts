@@ -1,4 +1,5 @@
 import { bookings } from "@/src/db/schema";
+import type { AccountType } from "@/types/helperTypes";
 
 export interface BookingDetailsSnack {
     name: string;
@@ -64,4 +65,55 @@ export interface StoredBookingDraft {
         foodId: string;
         quantity: number;
     }>;
+}
+
+/* Bookings List & History Page Types */
+export type BookingPageRole = AccountType;
+export type BookingStatus = typeof bookings.$inferSelect["bookingStatus"];
+export type BookingSource = typeof bookings.$inferSelect["bookingSource"];
+export type BookingPaymentMethod = typeof bookings.$inferSelect["paymentMethod"];
+
+export interface BookingListItem {
+    id: string;
+    startTime: Date | string;
+    endTime: Date | string;
+    bookingStatus?: BookingStatus;
+    playersCount?: number;
+    totalAmount?: string | number;
+    discountAmount?: string | number | null;
+    paidAmount?: string | number | null;
+    bookingSource?: BookingSource;
+    paymentMethod?: BookingPaymentMethod;
+    bookedStations?: string[];
+    deviceName?: string | null;
+    stationsCount?: number;
+    name?: string | null;
+    customerName?: string | null;
+    customerPhone?: string | null;
+    guestName?: string | null;
+    guestPhone?: string | null;
+    createdAt?: Date | string;
+}
+
+export interface BookingListResponse {
+    success: boolean;
+    message?: string;
+    data?: BookingListItem[];
+}
+
+export interface ArchiveBookingResponse {
+    success: boolean;
+    message?: string;
+}
+
+export interface BookingPageProps {
+    role: BookingPageRole;
+    futureBookings?: BookingListItem[];
+    bookingHistory?: BookingListItem[];
+    onFetchBookingHistory?: () => Promise<BookingListResponse>;
+    onFetchFutureBookings?: () => Promise<BookingListResponse>;
+    onArchiveBooking?: (bookingId: string) => Promise<ArchiveBookingResponse>;
+    bookHref?: string;
+    ticketBaseHref?: string;
+    dashboardHref?: string;
 }
