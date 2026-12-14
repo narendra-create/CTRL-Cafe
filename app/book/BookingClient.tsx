@@ -140,84 +140,106 @@ function ArenaInfoCard({
 /* Section: Device Card */
 
 function DeviceCard({
+  deviceName = "",
   maxPlayers = 0,
   frontendLabel = "Station",
   isBooked,
+  disabled = false,
   players,
   onToggle,
   onAdjust,
 }: {
+  deviceName?: string;
   maxPlayers: number | string;
   frontendLabel: string;
   isBooked: boolean;
+  disabled?: boolean;
   players: number;
   onToggle: () => void;
   onAdjust: (delta: number) => void;
 }) {
-  const isSelected = players > 0;
+  const isUnavailable = isBooked || disabled;
+  const isSelected = players > 0 && !isUnavailable;
 
   return (
     <div
-      role={isBooked ? undefined : "button"}
-      tabIndex={isBooked ? undefined : 0}
-      onClick={isBooked ? undefined : onToggle}
+      role={isUnavailable ? undefined : "button"}
+      tabIndex={isUnavailable ? undefined : 0}
+      onClick={isUnavailable ? undefined : onToggle}
       onKeyDown={
-        isBooked
+        isUnavailable
           ? undefined
           : (e) => (e.key === "Enter" || e.key === " " ? onToggle() : undefined)
       }
-      className={`rounded-2xl border p-3 md:p-3.5 transition-all duration-150 select-none ${
-        isBooked
-          ? "opacity-40 cursor-not-allowed border-black/30 dark:border-border bg-background"
+      className={`@container flex min-w-0 flex-col rounded-2xl border p-3 transition-all duration-150 select-none md:p-3.5 ${
+        isUnavailable
+          ? "cursor-not-allowed border-black/30 bg-background opacity-40 dark:border-border"
           : isSelected
-            ? "border-accent bg-accent/5 dark:bg-accent/[0.07] shadow-[0px_4px_20px_0px_#cbd5e0] dark:shadow-[0px_4px_20px_0px_#1a202c] cursor-pointer"
-            : "border-border dark:bg-background cursor-pointer shadow-[0px_4px_20px_0px_#cbd5e0] dark:shadow-[0px_4px_20px_0px_#1a202c] hover:border-yellow-600 hover:dark:border-accent/40"
+            ? "cursor-pointer border-accent bg-accent/5 shadow-[0px_4px_20px_0px_#cbd5e0] dark:bg-accent/7 dark:shadow-[0px_4px_20px_0px_#1a202c]"
+            : "cursor-pointer border-border shadow-[0px_4px_20px_0px_#cbd5e0] hover:border-yellow-600 dark:bg-background dark:shadow-[0px_4px_20px_0px_#1a202c] dark:hover:border-accent/40"
       }`}
     >
-      {/* Icon */}
-      <div className="mb-2.5">
-        <svg
-          viewBox="0 0 24 24"
-          className={`w-8 h-8 md:w-12 md:h-12 fill-none stroke-[1.6] ${
-            isSelected
-              ? "stroke-yellow-700 dark:stroke-accent"
-              : "stroke-foreground dark:stroke-muted-foreground"
-          }`}
-        >
-          <rect x="3" y="4" width="18" height="12" rx="2" />
-          <path d="M8 20h8M12 16v4" />
-        </svg>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className={`size-8 fill-none stroke-[1.6] @[132px]:size-10 @[165px]:size-12 ${
+              isSelected
+                ? "stroke-yellow-700 dark:stroke-accent"
+                : "stroke-foreground dark:stroke-muted-foreground"
+            }`}
+          >
+            <rect x="3" y="4" width="18" height="12" rx="2" />
+            <path d="M8 20h8M12 16v4" />
+          </svg>
+        </div>
+
+        {deviceName && (
+          <span
+            className={`inline-block max-w-full rounded-md px-2 py-0.5 text-[11px]/snug font-semibold tracking-tight wrap-break-word transition-colors @[132px]:text-xs/snug ${
+              isSelected
+                ? "bg-accent/25 text-yellow-950 dark:bg-accent/15 dark:text-accent"
+                : "bg-foreground/6 text-foreground/85 dark:bg-muted/80 dark:text-foreground/90"
+            }`}
+          >
+            {deviceName}
+          </span>
+        )}
+
+        <span className="mt-1.5 block text-[15px]/snug font-semibold wrap-break-word @[132px]:text-lg/snug @[165px]:text-xl/snug">
+          {frontendLabel}
+        </span>
+        <span className="mt-0.5 block text-xs text-foreground/60 dark:text-muted-foreground @[132px]:text-sm @[165px]:text-[15px]">
+          {isBooked
+            ? "Booked"
+            : disabled
+              ? "Unavailable"
+              : `Up to ${maxPlayers} players`}
+        </span>
       </div>
 
-      <span className="block text-[15px] font-semibold md:text-xl">
-        {frontendLabel}
-      </span>
-      <span className="block text-[12px] md:text-[15px] text-foreground/60 dark:text-muted-foreground mt-0.5">
-        {isBooked ? "Booked" : `Up to ${maxPlayers} players`}
-      </span>
-
-      {/* Player stepper */}
-      {isSelected && !isBooked && (
+      {isSelected && (
         <div
-          className="mt-2.5 md:max-w-[95%] flex items-center justify-between bg-muted rounded-[10px] px-0.5 md:px-2 py-0.5 md:py-3 border border-black/20 dark:border-border"
+          className="mt-2.5 flex items-center justify-between gap-1 rounded-[10px] border border-black/20 bg-muted px-1 py-1 dark:border-border @[165px]:px-2 @[165px]:py-2.5"
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             aria-label="Fewer players"
             onClick={() => onAdjust(-1)}
-            className="w-7 h-7 rounded-lg bg-accent text-accent-foreground cursor-pointer flex items-center justify-center shrink-0"
+            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground @[165px]:size-7"
           >
             <Minus size={12} strokeWidth={3} />
           </button>
-          <span className="text-[12px] text-center md:text-[15px] font-semibold">
+          <span className="min-w-0 whitespace-nowrap text-center text-[11px] font-semibold @[132px]:text-xs @[165px]:text-[15px]">
             {players} player{players > 1 ? "s" : ""}
           </span>
           <button
             type="button"
             aria-label="More players"
             onClick={() => onAdjust(1)}
-            className="w-7 h-7 rounded-lg bg-accent text-accent-foreground cursor-pointer flex items-center justify-center shrink-0"
+            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-foreground @[165px]:size-7"
           >
             <Plus size={12} strokeWidth={3} />
           </button>
@@ -550,7 +572,7 @@ export default function BookingClient({
               <div className="max-h-105 overflow-y-auto rounded-2xl border border-black/12 dark:border-border bg-foreground/1 dark:bg-muted/20 p-3 scrollbar-thin">
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {visibleDevices.flatMap((device) =>
-                    device.game_stations.map((station, index) => {
+                    device.game_stations.map((station) => {
                       const selected = selectedDevices.find(
                         (selectedDevice) => selectedDevice.id === station.id,
                       );
@@ -560,9 +582,11 @@ export default function BookingClient({
                       return (
                         <DeviceCard
                           key={station.id}
+                          deviceName={device.deviceName}
                           maxPlayers={device.maxPlayers}
                           frontendLabel={station.frontendLabel}
                           isBooked={station.isBooked}
+                          disabled={!station.isActive}
                           players={players}
                           onToggle={() => toggleDevice(station, device)}
                           onAdjust={(delta) =>
