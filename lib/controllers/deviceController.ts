@@ -259,9 +259,16 @@ export const addStationToDevice = async (input: addStationToDeviceInput): Promis
         if (authError) return authError;
         const isInMaintainance = zodParsedInput.maintainance ? zodParsedInput.maintainance : false;
         let stationLabel: string;
+        let frontendLabel: string;
         const [deviceExists] = await db.select({ id: devices.id, deviceName: devices.deviceName }).from(devices).where(eq(devices.id, zodParsedInput.deviceId));
+        if (!deviceExists) {
+            return {
+                success: false,
+                message: "Device Doesn't exist"
+            }
+        }
         if (zodParsedInput.frontendLabel && zodParsedInput.frontendLabel.length > 2) {
-            stationLabel = zodParsedInput.frontendLabel;
+            stationLabel = frontendLabel = zodParsedInput.frontendLabel;
         }
         else {
             const existing = await db.select({ gameStationLabel: gameStations.frontendLabel }).from(gameStations).where(eq(gameStations.deviceId, deviceExists.id));
@@ -272,13 +279,14 @@ export const addStationToDevice = async (input: addStationToDeviceInput): Promis
 
             const nextNumber = usedNumbers.length > 0 ? Math.max(...usedNumbers) + 1 : 1;
             stationLabel = `#${nextNumber}`;
+            frontendLabel = `Station ${stationLabel}`
         };
 
         await db.insert(gameStations).values({
             deviceId: deviceExists.id,
-            stationLabel: `${formatConsoleName(deviceExists.deviceName)} - Station ${stationLabel}`,
+            stationLabel: `${formatConsoleName(deviceExists.deviceName)} - ${frontendLabel}`,
             isActive: !isInMaintainance,
-            frontendLabel: `Station ${stationLabel}`
+            frontendLabel: frontendLabel
         });
 
         return {
@@ -308,7 +316,7 @@ export const deleteStation = async (stationId: string): Promise<{
             }
         };
         const [deleteStation] = await db.delete(gameStations).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id });
-        if (!deleteStation.id) {
+        if (!deleteStation?.id) {
             return {
                 success: false,
                 message: "Station Not Found"
@@ -337,7 +345,7 @@ export const toggleStationMaintainance = async (stationId: string): Promise<{
         const { error: authError } = await resolveAuthenticatedUser("admin");
         if (authError) return authError;
         const [updatedStation] = await db.update(gameStations).set({ isActive: sql`NOT ${gameStations.isActive}` }).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id, isCurrentlyActive: gameStations.isActive });
-        if (!updatedStation.id) {
+        if (!updatedStation?.id) {
             return {
                 success: false,
                 message: "Station Not Found"
