@@ -14,8 +14,11 @@ import type {
 } from "@/types/deviceTypes";
 import {
   addDevice,
+  addStationToDevice,
   deleteDevice,
+  deleteStation,
   getDevices,
+  toggleStationMaintainance,
   updateDevice,
 } from "@/lib/controllers/deviceController";
 import { revalidatePath } from "next/cache";
@@ -79,30 +82,52 @@ export default async function ManageDevicesPage() {
     input: addStationToDeviceInput,
   ): Promise<StationActionResult> {
     "use server";
-    // --todo: call your new addStationToDevice(input) controller function and revalidatePath("/admin/manage/devices")
-    void input;
+    const result = await addStationToDevice({
+      deviceId: input.deviceId,
+      frontendLabel: input.frontendLabel,
+      maintainance: input.maintainance,
+    });
+    if (!result.success) {
+      return {
+        success: false,
+        message: result.message!,
+      };
+    }
     revalidatePath("/admin/manage/devices");
-    return { success: false, message: "Not implemented" };
+    return { success: true };
   }
 
   async function handleDeleteStation(
     stationId: string,
   ): Promise<StationActionResult> {
     "use server";
-    // --todo: call your new deleteStation(stationId) controller function and revalidatePath("/admin/manage/devices")
-    void stationId;
+    const result = await deleteStation(stationId);
+    if (!result.success) {
+      return {
+        success: false,
+        message: result.message!,
+      };
+    }
     revalidatePath("/admin/manage/devices");
-    return { success: false, message: "Not implemented" };
+    return { success: true };
   }
 
   async function handleToggleStationMaintenance(
     stationId: string,
   ): Promise<ToggleStationMaintenanceResult> {
     "use server";
-    // --todo: call your new toggleStationMaintainance(stationId) controller function and revalidatePath("/admin/manage/devices")
-    void stationId;
+    const result = await toggleStationMaintainance(stationId);
+    if (!result.success) {
+      return {
+        success: false,
+        message: result.message!,
+      };
+    }
     revalidatePath("/admin/manage/devices");
-    return { success: false, message: "Not implemented" }; // --placeholder
+    return {
+      success: true,
+      currentlyInMaintainance: result.currentlyInMaintainance!,
+    };
   }
 
   return (
