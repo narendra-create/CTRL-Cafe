@@ -145,7 +145,7 @@
 - [x] Connect backend controllers with manage foods page
 - [x] Make Unlinking Feature on manageGames page (give admin a select box where he can choose if he wants to link the game or unlink, handle gray out logic conditionally)
 - [x] Make ManageDevices page
-- [ ] connect controllers with managedevices
+- [x] connect controllers with managedevices
 - [ ] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
 - [ ] Make booking history page for admin where he sees past bookings and customer phone and name
 
