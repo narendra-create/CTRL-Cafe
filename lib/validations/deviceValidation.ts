@@ -20,5 +20,12 @@ export const updateDeviceSchema = z.object({
     extraConsolePrice: z.number().nonnegative().optional()
 });
 
+export const addStationToDeviceSchema = z.object({
+    deviceId: z.uuid(),
+    frontendLabel: z.string().optional(),
+    maintainance: z.boolean().optional()
+});
+
 export type deviceAddInput = z.infer<typeof deviceAddSchema>;
 export type updateDeviceInput = z.infer<typeof updateDeviceSchema>;
+export type addStationToDeviceInput = z.infer<typeof addStationToDeviceSchema>;
