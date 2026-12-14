@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
 import ManageDevicesClient from "./_components/ManageDevicesClient";
-import { mockupDevicesWithStations } from "@/app/mockdata/deviceData";
-import type { deviceAddInput, updateDeviceInput } from "@/lib/validations/deviceValidation";
-import type { devices, gameStations } from "@/src/db/schema";
 import type {
-  AddStationInput,
+  addStationToDeviceInput,
+  deviceAddInput,
+  updateDeviceInput,
+} from "@/lib/validations/deviceValidation";
+import type { devices } from "@/src/db/schema";
+import type {
   DeleteDeviceResult,
-  DeleteStationInput,
   DeviceActionResult,
-  ToggleStationMaintenanceInput,
+  StationActionResult,
+  ToggleStationMaintenanceResult,
 } from "@/types/deviceTypes";
+import {
+  addDevice,
+  deleteDevice,
+  getDevices,
+  updateDevice,
+} from "@/lib/controllers/deviceController";
+import { revalidatePath } from "next/cache";
 
 export const metadata: Metadata = {
   title: "Manage Devices · CTRL-CAFE",
@@ -18,65 +27,87 @@ export const metadata: Metadata = {
 };
 
 export default async function ManageDevicesPage() {
-  // --todo: replace mock data with await getDevices() from "@/lib/controllers/deviceController"
-  // --placeholder: mock devices matching DeviceWithStations[] shape
-  const initialDevices = mockupDevicesWithStations;
+  const result = await getDevices();
+  const devicesData = result.success ? result.data! : [];
 
   async function handleAddDevice(
     input: deviceAddInput,
   ): Promise<DeviceActionResult<typeof devices.$inferSelect>> {
     "use server";
-    // --todo: call addDevice(input) from "@/lib/controllers/deviceController" and revalidatePath("/admin/manage/devices")
-    void input;
-    return { success: false, message: "Not implemented" }; // --placeholder
+    const result = await addDevice(input);
+    if (!result.success) {
+      return {
+        success: false,
+        message: result.message!,
+      };
+    }
+    revalidatePath("/admin/manage/devices");
+    return {
+      success: true,
+    };
   }
 
   async function handleUpdateDevice(
     input: updateDeviceInput,
   ): Promise<DeviceActionResult<typeof devices.$inferSelect>> {
     "use server";
-    // --todo: call updateDevice(input) from "@/lib/controllers/deviceController" and revalidatePath("/admin/manage/devices")
-    void input;
-    return { success: false, message: "Not implemented" }; // --placeholder
+    const result = await updateDevice(input);
+    if (!result.success && !result.data) {
+      return {
+        success: false,
+        message: result.message!,
+      };
+    }
+    revalidatePath("/admin/manage/devices");
+    return { success: true, data: result.data };
   }
 
   async function handleDeleteDevice(id: string): Promise<DeleteDeviceResult> {
     "use server";
-    // --todo: call deleteDevice(id) from "@/lib/controllers/deviceController" and revalidatePath("/admin/manage/devices")
-    void id;
-    return { success: false, message: "Not implemented" }; // --placeholder
+    const result = await deleteDevice(id);
+    if (!result.success) {
+      return {
+        success: false,
+        message: result.message,
+      };
+    }
+    revalidatePath("/admin/manage/devices");
+    return { success: true, deletedDeviceId: result.deletedDeviceId };
   }
 
   async function handleAddStation(
-    input: AddStationInput,
-  ): Promise<DeviceActionResult<typeof gameStations.$inferSelect>> {
+    input: addStationToDeviceInput,
+  ): Promise<StationActionResult> {
     "use server";
-    // --todo: call your new addStation(input) controller function and revalidatePath("/admin/manage/devices")
+    // --todo: call your new addStationToDevice(input) controller function and revalidatePath("/admin/manage/devices")
     void input;
-    return { success: false, message: "Not implemented" }; // --placeholder
+    revalidatePath("/admin/manage/devices");
+    return { success: false, message: "Not implemented" };
   }
 
   async function handleDeleteStation(
-    input: DeleteStationInput,
-  ): Promise<DeviceActionResult<{ deletedStationId?: string }>> {
+    stationId: string,
+  ): Promise<StationActionResult> {
     "use server";
-    // --todo: call your new deleteStation(input) controller function and revalidatePath("/admin/manage/devices")
-    void input;
-    return { success: false, message: "Not implemented" }; // --placeholder
+    // --todo: call your new deleteStation(stationId) controller function and revalidatePath("/admin/manage/devices")
+    void stationId;
+    revalidatePath("/admin/manage/devices");
+    return { success: false, message: "Not implemented" };
   }
 
   async function handleToggleStationMaintenance(
-    input: ToggleStationMaintenanceInput,
-  ): Promise<DeviceActionResult<typeof gameStations.$inferSelect>> {
+    stationId: string,
+  ): Promise<ToggleStationMaintenanceResult> {
     "use server";
-    // --todo: call your new toggleStationMaintenance(input) controller function and revalidatePath("/admin/manage/devices")
-    void input;
+    // --todo: call your new toggleStationMaintainance(stationId) controller function and revalidatePath("/admin/manage/devices")
+    void stationId;
+    revalidatePath("/admin/manage/devices");
     return { success: false, message: "Not implemented" }; // --placeholder
   }
 
   return (
     <ManageDevicesClient
-      initialDevices={initialDevices}
+      initialDevices={devicesData}
       onAddDevice={handleAddDevice}
       onUpdateDevice={handleUpdateDevice}
       onDeleteDevice={handleDeleteDevice}

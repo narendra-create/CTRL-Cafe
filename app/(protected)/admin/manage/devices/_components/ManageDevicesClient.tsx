@@ -26,7 +26,11 @@ import {
   formatDeviceRateSummary,
   getDeviceStats,
 } from "@/lib/utils/deviceHelpers";
-import type { deviceAddInput, updateDeviceInput } from "@/lib/validations/deviceValidation";
+import type {
+  addStationToDeviceInput,
+  deviceAddInput,
+  updateDeviceInput,
+} from "@/lib/validations/deviceValidation";
 import ManageDeviceCard, {
   DeviceCategoryIcon,
   DeviceStatusBadge,
@@ -34,7 +38,6 @@ import ManageDeviceCard, {
 import DeviceFormDialog from "./DeviceFormDialog";
 import StationFormDialog from "./StationFormDialog";
 import type {
-  AddStationInput,
   DeviceCategory,
   DeviceWithStations,
   ManageDevicesClientProps,
@@ -182,12 +185,12 @@ export default function ManageDevicesClient({
     await onDeleteDevice?.(device.id);
   }
 
-  async function handleSubmitAddStation(input: AddStationInput) {
+  async function handleSubmitAddStation(input: addStationToDeviceInput) {
     // --todo: handle returned result, show toast, and add station to state / refresh
     await onAddStation?.(input);
   }
 
-  async function handleDeleteStationClick(deviceId: string, stationId: string) {
+  async function handleDeleteStationClick(stationId: string) {
     const key = `station:${stationId}`;
     if (confirmDeleteKey !== key) {
       armDeleteKey(key);
@@ -195,20 +198,12 @@ export default function ManageDevicesClient({
     }
     clearArmedDelete();
     // --todo: handle returned result, show toast, and remove station from state / refresh
-    await onDeleteStation?.({ deviceId, stationId });
+    await onDeleteStation?.(stationId);
   }
 
-  async function handleToggleMaintenance(
-    deviceId: string,
-    stationId: string,
-    isMaintenanceChecked: boolean,
-  ) {
+  async function handleToggleMaintenance(stationId: string) {
     // --todo: handle returned result, show toast, and update station isActive state / refresh
-    await onToggleStationMaintenance?.({
-      deviceId,
-      stationId,
-      isActive: !isMaintenanceChecked,
-    });
+    await onToggleStationMaintenance?.(stationId);
   }
 
   const ringStyle =
@@ -696,12 +691,8 @@ export default function ManageDevicesClient({
                                 role="switch"
                                 {...({ switch: "" } as Record<string, string>)}
                                 checked={inMaintenance}
-                                onChange={(e) =>
-                                  handleToggleMaintenance(
-                                    selectedDevice.id,
-                                    station.id,
-                                    e.target.checked,
-                                  )
+                                onChange={() =>
+                                  handleToggleMaintenance(station.id)
                                 }
                                 aria-label={`Maintenance for ${selectedDevice.deviceName} ${station.frontendLabel}`}
                                 className="peer sr-only"
@@ -721,12 +712,7 @@ export default function ManageDevicesClient({
 
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDeleteStationClick(
-                                selectedDevice.id,
-                                station.id,
-                              )
-                            }
+                            onClick={() => handleDeleteStationClick(station.id)}
                             aria-label={
                               isDeletingStation
                                 ? `Confirm delete ${station.frontendLabel}`

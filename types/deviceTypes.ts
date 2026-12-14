@@ -1,5 +1,9 @@
 import { devices, gameStations } from "@/src/db/schema";
-import type { deviceAddInput, updateDeviceInput } from "@/lib/validations/deviceValidation";
+import type {
+    addStationToDeviceInput,
+    deviceAddInput,
+    updateDeviceInput,
+} from "@/lib/validations/deviceValidation";
 import type { DeviceType } from "@/types/bookingTypes";
 
 export type deviceCardType = {
@@ -55,21 +59,15 @@ export type DeleteDeviceResult = {
     deletedDeviceId?: string;
 };
 
-export type AddStationInput = {
-    deviceId: string;
-    frontendLabel: string;
-    isActive?: boolean;
+export type StationActionResult = {
+    success: boolean;
+    message?: string;
 };
 
-export type DeleteStationInput = {
-    deviceId: string;
-    stationId: string;
-};
-
-export type ToggleStationMaintenanceInput = {
-    deviceId: string;
-    stationId: string;
-    isActive: boolean;
+export type ToggleStationMaintenanceResult = {
+    success: boolean;
+    message?: string;
+    currentlyInMaintainance?: boolean;
 };
 
 export interface ManageDevicesClientProps {
@@ -82,12 +80,12 @@ export interface ManageDevicesClientProps {
     ) => Promise<DeviceActionResult<typeof devices.$inferSelect>>;
     onDeleteDevice?: (id: string) => Promise<DeleteDeviceResult>;
     onAddStation?: (
-        input: AddStationInput,
-    ) => Promise<DeviceActionResult<typeof gameStations.$inferSelect>>;
+        input: addStationToDeviceInput,
+    ) => Promise<StationActionResult>;
     onDeleteStation?: (
-        input: DeleteStationInput,
-    ) => Promise<DeviceActionResult<{ deletedStationId?: string }>>;
+        stationId: string,
+    ) => Promise<StationActionResult>;
     onToggleStationMaintenance?: (
-        input: ToggleStationMaintenanceInput,
-    ) => Promise<DeviceActionResult<typeof gameStations.$inferSelect>>;
+        stationId: string,
+    ) => Promise<ToggleStationMaintenanceResult>;
 }

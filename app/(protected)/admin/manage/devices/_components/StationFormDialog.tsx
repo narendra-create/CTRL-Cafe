@@ -3,7 +3,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Wrench, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { AddStationInput, DeviceWithStations } from "@/types/deviceTypes";
+import type { addStationToDeviceInput } from "@/lib/validations/deviceValidation";
+import type { DeviceWithStations } from "@/types/deviceTypes";
 
 const MAX_STATION_LABEL_LENGTH = 11;
 
@@ -11,7 +12,7 @@ interface StationFormDialogProps {
   open: boolean;
   device: DeviceWithStations | null;
   onClose: () => void;
-  onAddStation: (input: AddStationInput) => void | Promise<void>;
+  onAddStation: (input: addStationToDeviceInput) => void | Promise<void>;
 }
 
 /**
@@ -99,13 +100,11 @@ function StationFormContent({
   titleId: string;
   device: DeviceWithStations;
   onRequestClose: () => void;
-  onAddStation: (input: AddStationInput) => void | Promise<void>;
+  onAddStation: (input: addStationToDeviceInput) => void | Promise<void>;
 }) {
   const baseId = useId();
   const nextNumber = device.game_stations.length + 1;
-  const [frontendLabel, setFrontendLabel] = useState(() =>
-    `Station #${nextNumber}`.slice(0, MAX_STATION_LABEL_LENGTH),
-  );
+  const [frontendLabel, setFrontendLabel] = useState("");
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -113,11 +112,6 @@ function StationFormContent({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmedFrontend = frontendLabel.trim();
-    if (!trimmedFrontend) {
-      setError("Enter a station name (for example, Station #1).");
-      document.getElementById(`${baseId}-frontendLabel`)?.focus();
-      return;
-    }
 
     if (trimmedFrontend.length > MAX_STATION_LABEL_LENGTH) {
       setError(`Keep station label up to ${MAX_STATION_LABEL_LENGTH} characters.`);
@@ -129,8 +123,8 @@ function StationFormContent({
     try {
       await onAddStation({
         deviceId: device.id,
-        frontendLabel: trimmedFrontend,
-        isActive: !isMaintenance,
+        frontendLabel: trimmedFrontend || undefined,
+        maintainance: isMaintenance,
       });
       onRequestClose();
     } finally {
@@ -178,7 +172,7 @@ function StationFormContent({
               htmlFor={`${baseId}-frontendLabel`}
               className="block text-sm sm:text-base font-bold"
             >
-              Station label <span className="text-red-600">*</span>
+              Station label (optional)
             </label>
             <span
               className={cn(
@@ -196,7 +190,6 @@ function StationFormContent({
             name="frontendLabel"
             type="text"
             autoFocus
-            required
             maxLength={MAX_STATION_LABEL_LENGTH}
             value={frontendLabel}
             onChange={(e) => {
@@ -209,14 +202,14 @@ function StationFormContent({
             aria-describedby={
               error ? `${baseId}-frontendLabel-err` : `${baseId}-frontendLabel-hint`
             }
-            placeholder="Station #4"
+            placeholder={`Auto (e.g. Station #${nextNumber})`}
             className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-medium text-foreground focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
           />
           <p
             id={`${baseId}-frontendLabel-hint`}
             className="mt-1.5 text-xs sm:text-sm text-paper-muted dark:text-zinc-400"
           >
-            Short name shown on booking cards (max {MAX_STATION_LABEL_LENGTH} characters).
+            Leave blank to auto-number, or enter up to {MAX_STATION_LABEL_LENGTH} characters.
           </p>
           {error && (
             <p
