@@ -7,7 +7,6 @@ import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
-import z from "zod";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;
@@ -40,7 +39,7 @@ export const addDevice = async (input: deviceAddInput): Promise<{
                 hourlyRate: String(parsed.hourlyRate),
                 maxPlayers: parsed.maxPlayers,
                 type: parsed.type,
-                extraConsolePrice: String(parsed.extraConsolePrice),
+                extraConsolePrice: parsed.extraConsolePrice !== undefined ? parsed.extraConsolePrice?.toFixed(2) : null,
                 supportsFiltering: false
             }).returning();
 
