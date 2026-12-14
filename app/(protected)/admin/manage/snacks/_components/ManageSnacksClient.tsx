@@ -33,7 +33,7 @@ import type {
 import {
   addItem,
   deleteFoodItems,
-  toggleSnackStock,
+  toggleSnackAvailability,
 } from "@/lib/controllers/foodController";
 import { useRouter } from "next/navigation";
 
@@ -203,7 +203,7 @@ export default function ManageSnacksClient({
 
   async function handleToggleAvailability(id: string | number) {
     const strId = String(id);
-    const result = await toggleSnackStock(strId);
+    const result = await toggleSnackAvailability(strId);
     if (!result.success) {
       toast.add({
         type: "error",
