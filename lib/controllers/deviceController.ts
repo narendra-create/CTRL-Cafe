@@ -2,10 +2,12 @@
 import { db } from "@/src/index";
 import { bookings, bookingStations, devices, gameStations } from "@/src/db/schema";
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
-import { deviceAddSchema, updateDeviceSchema, type deviceAddInput, type updateDeviceInput } from "@/lib/validations/deviceValidation";
-import { and, asc, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
+import { addStationToDeviceInput, addStationToDeviceSchema, deviceAddSchema, updateDeviceSchema, type deviceAddInput, type updateDeviceInput } from "@/lib/validations/deviceValidation";
+import { and, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
+import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import z from "zod";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;
@@ -240,3 +242,88 @@ export const getDevices = async (input?: getDeviceInputType): Promise<{
         }
     }
 };
+
+export const addStationToDevice = async (input: addStationToDeviceInput): Promise<{
+    success: boolean;
+    message?: string;
+}> => {
+    try {
+        const { error: zodError, data: zodParsedInput } = addStationToDeviceSchema.safeParse(input);
+        if (zodError) {
+            return {
+                success: false,
+                message: "Invalid Input"
+            }
+        };
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const isInMaintainance = zodParsedInput.maintainance ? zodParsedInput.maintainance : false;
+        let stationLabel: string;
+        const [deviceExists] = await db.select({ id: devices.id, deviceName: devices.deviceName }).from(devices).where(eq(devices.id, zodParsedInput.deviceId));
+        if (zodParsedInput.frontendLabel && zodParsedInput.frontendLabel.length > 2) {
+            stationLabel = zodParsedInput.frontendLabel;
+        }
+        else {
+            const existing = await db.select({ gameStationLabel: gameStations.frontendLabel }).from(gameStations).where(eq(gameStations.deviceId, deviceExists.id));
+            const usedNumbers = existing.map((row) => {
+                const match = row.gameStationLabel.match(/#(\d+)$/);
+                return match ? Number(match[1]) : 0;
+            }).filter((n) => n > 0);
+
+            const nextNumber = usedNumbers.length > 0 ? Math.max(...usedNumbers) + 1 : 1;
+            stationLabel = `#${nextNumber}`;
+        };
+
+        await db.insert(gameStations).values({
+            deviceId: deviceExists.id,
+            stationLabel: `${formatConsoleName(deviceExists.deviceName)} - Station ${stationLabel}`,
+            isActive: !isInMaintainance,
+            frontendLabel: `Station ${stationLabel}`
+        });
+
+        return {
+            success: true
+        }
+    }
+    catch (err) {
+        console.error("[addStationToDevice]: ", err)
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+};
+
+export const deleteStation = async (stationId: string): Promise<{
+    success: boolean;
+    message?: string;
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        if (!stationId || stationId.length < 5) {
+            return {
+                success: false,
+                message: "Provide a valid Station id"
+            }
+        };
+        const [deleteStation] = await db.delete(gameStations).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id });
+        if (!deleteStation.id) {
+            return {
+                success: false,
+                message: "Station Not Found"
+            }
+        };
+
+        return {
+            success: true
+        }
+    }
+    catch (err) {
+        console.error("[deleteStation]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+}
