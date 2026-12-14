@@ -3,7 +3,7 @@ import { db } from "@/src/index";
 import { bookings, bookingStations, devices, gameStations } from "@/src/db/schema";
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
 import { addStationToDeviceInput, addStationToDeviceSchema, deviceAddSchema, updateDeviceSchema, type deviceAddInput, type updateDeviceInput } from "@/lib/validations/deviceValidation";
-import { and, eq, gt, inArray, lt, ne, or } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
@@ -321,6 +321,35 @@ export const deleteStation = async (stationId: string): Promise<{
     }
     catch (err) {
         console.error("[deleteStation]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+};
+
+export const toggleStationMaintainance = async (stationId: string): Promise<{
+    success: boolean;
+    message?: string;
+    currentlyInMaintainance?: boolean;
+}> => {
+    try {
+        const { error: authError } = await resolveAuthenticatedUser("admin");
+        if (authError) return authError;
+        const [updatedStation] = await db.update(gameStations).set({ isActive: sql`NOT ${gameStations.isActive}` }).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id, isCurrentlyActive: gameStations.isActive });
+        if (!updatedStation.id) {
+            return {
+                success: false,
+                message: "Station Not Found"
+            }
+        };
+        return {
+            success: true,
+            currentlyInMaintainance: !updatedStation.isCurrentlyActive
+        };
+    }
+    catch (err) {
+        console.error("[toggleStationMaintainance]: ", err);
         return {
             success: false,
             message: "Something Went Wrong"
