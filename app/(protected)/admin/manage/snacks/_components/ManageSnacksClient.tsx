@@ -32,6 +32,7 @@ import type {
 } from "@/types/foodTypes";
 import {
   addItem,
+  bulkToggleSnackAvailability,
   deleteFoodItems,
   toggleSnackAvailability,
 } from "@/lib/controllers/foodController";
@@ -265,16 +266,24 @@ export default function ManageSnacksClient({
     }, 3000);
   }
 
-  // --placeholder: wire bulk restock to your foodController bulk toggle server action
-  function handleRestockAll() {
-    const soldOutCount = snacks.filter((s) => !s.isAvailable).length;
-    if (soldOutCount === 0) return;
-    setSnacks((prev) => prev.map((item) => ({ ...item, isAvailable: true })));
+  async function handleRestockAll() {
+    const soldOutItems = snacks
+      .filter((s) => !s.isAvailable)
+      .map((sn) => sn.id);
+    if (soldOutItems.length === 0) return;
+    const result = await bulkToggleSnackAvailability(soldOutItems);
+    if (!result.success) {
+      toast.add({
+        type: "error",
+        description: result.message!,
+      });
+    }
     toast.add({
       type: "success",
       title: "Menu restocked",
-      description: `Marked ${soldOutCount} sold-out ${soldOutCount === 1 ? "item" : "items"} as available.`,
+      description: `Marked ${soldOutItems.length} sold-out ${soldOutItems.length === 1 ? "item" : "items"} as available.`,
     });
+    return router.refresh();
   }
 
   function handleResetFilters() {
