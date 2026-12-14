@@ -58,7 +58,7 @@ function buildInitialDraft(
     units: "1",
     maxPlayers: defaultType === "console" ? "4" : "1",
     hourlyRate: "",
-    extraConsolePrice: defaultType === "console" ? "50" : "",
+    extraConsolePrice: "",
   };
 }
 
@@ -84,7 +84,11 @@ function validateDeviceDraft(
   }
 
   const playersNum = Number(draft.maxPlayers);
-  if (!draft.maxPlayers.trim() || !Number.isInteger(playersNum) || playersNum < 1) {
+  if (
+    !draft.maxPlayers.trim() ||
+    !Number.isInteger(playersNum) ||
+    playersNum < 1
+  ) {
     errors.maxPlayers = "Minimum 1 player needed.";
   }
 
@@ -198,7 +202,9 @@ export default function DeviceFormDialog({
     >
       {open && (
         <DeviceFormContent
-          key={editingDevice ? `edit-${editingDevice.id}` : `add-${defaultType}`}
+          key={
+            editingDevice ? `edit-${editingDevice.id}` : `add-${defaultType}`
+          }
           titleId={titleId}
           editingDevice={editingDevice}
           defaultType={defaultType}
@@ -284,7 +290,9 @@ function DeviceFormContent({
             id={titleId}
             className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight"
           >
-            {editingDevice ? `Edit ${editingDevice.deviceName}` : "Add new device"}
+            {editingDevice
+              ? `Edit ${editingDevice.deviceName}`
+              : "Add new device"}
           </h1>
           <p className="mt-0.5 text-sm sm:text-base text-paper-muted dark:text-zinc-400">
             {editingDevice
@@ -370,7 +378,10 @@ function DeviceFormContent({
                     onChange={() => updateField("type", option)}
                     className="sr-only"
                   />
-                  <DeviceCategoryIcon type={option} className="size-4 sm:size-5" />
+                  <DeviceCategoryIcon
+                    type={option}
+                    className="size-4 sm:size-5"
+                  />
                   <span>{DEVICE_TYPE_META[option].label}</span>
                 </label>
               );
@@ -408,7 +419,9 @@ function DeviceFormContent({
                 onChange={(e) => updateField("units", e.target.value)}
                 onBlur={() => handleFieldBlur("units")}
                 aria-invalid={Boolean(errors.units)}
-                aria-describedby={errors.units ? `${baseId}-units-err` : undefined}
+                aria-describedby={
+                  errors.units ? `${baseId}-units-err` : undefined
+                }
                 className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-semibold tabular-nums text-foreground focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
               />
               {errors.units && (
@@ -506,7 +519,7 @@ function DeviceFormContent({
               className="flex items-center gap-1.5 text-sm sm:text-base font-bold"
             >
               <IndianRupee className="size-4" aria-hidden="true" />
-              <span>Extra player price (optional)</span>
+              <span>Extra Controller price (optional)</span>
             </label>
             <input
               id={`${baseId}-extraConsolePrice`}
@@ -515,6 +528,7 @@ function DeviceFormContent({
               inputMode="decimal"
               min={0}
               step="1"
+              placeholder="50"
               value={values.extraConsolePrice}
               onChange={(e) => updateField("extraConsolePrice", e.target.value)}
               onBlur={() => handleFieldBlur("extraConsolePrice")}
@@ -524,7 +538,6 @@ function DeviceFormContent({
                   ? `${baseId}-extraConsolePrice-err`
                   : undefined
               }
-              placeholder="50"
               className="mt-1.5 min-h-12 w-full rounded-xl border-2 border-paper-line bg-background px-4 text-base font-semibold tabular-nums text-foreground focus:border-accent focus:outline-none aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950"
             />
             {errors.extraConsolePrice && (

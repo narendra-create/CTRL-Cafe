@@ -566,7 +566,7 @@ export default function ManageDevicesClient({
                       {Number(selectedDevice.extraConsolePrice).toLocaleString(
                         "en-IN",
                       )}{" "}
-                      extra player fee
+                      extra Controller Price
                     </p>
                   )}
 
