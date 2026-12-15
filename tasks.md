@@ -62,6 +62,7 @@
 - [x] save choosen games to database on submit
 - [x] Change schema to take array of genre instead of one
 - [x] Fix id undefined type error in gamecard
+- [ ] Rate Limit Controller functions
 
 ## Importent on 09/11/2026
 
@@ -149,6 +150,8 @@
 - [x] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
 - [x] Make booking history page for admin where he sees past bookings and customer phone and name
 - [x] Fix bugs of new created functions in bookingController file
+- [ ] Rate limit in auth pages and other sensitive pages
+- [ ] Add redis cache and conflict prevention in book page
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
