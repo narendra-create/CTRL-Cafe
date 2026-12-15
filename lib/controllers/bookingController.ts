@@ -1530,9 +1530,17 @@ export const getBookingHistoryAdmin = async (pageInput: number): Promise<{
         const { error: authError } = await resolveAuthenticatedUser("admin");
         if (authError) return authError;
         const now = new Date();
-        const page = Math.max(1, Math.floor(Number(pageInput) || 1));
+        const rawPage = Number(pageInput ?? 1);
+        const page = Number.isSafeInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, 50_000) : 1;
         const pageSize = 12;
         const offset = (page - 1) * pageSize;
+        const whereCondition = and(
+            notInArray(bookings.bookingStatus, ["hold", "pending"]),
+            or(
+                lt(bookings.endTime, now),
+                inArray(bookings.bookingStatus, ["cancelled", "completed"])
+            )
+        )
         const [data, countResult] = await Promise.all([
             db.select({
                 bookingDetails: bookings,
@@ -1542,21 +1550,13 @@ export const getBookingHistoryAdmin = async (pageInput: number): Promise<{
                 }
             }).from(bookings)
                 .leftJoin(profiles, eq(bookings.userId, profiles.id))
-                .where(and(
-                    lt(bookings.endTime, now),
-                    lt(bookings.createdAt, now),
-                    notInArray(bookings.bookingStatus, ["hold", "pending"])
-                ))
+                .where(whereCondition)
                 .orderBy(desc(bookings.startTime), desc(bookings.id)).limit(pageSize).offset(offset),
 
-            db.select({ total: count() }).from(bookings).where(and(
-                lt(bookings.endTime, now),
-                lt(bookings.createdAt, now),
-                notInArray(bookings.bookingStatus, ["hold", "pending"])
-            ))
+            db.select({ total: count() }).from(bookings).where(whereCondition)
         ]);
 
-        const total = countResult[0].total;
+        const total = countResult[0]?.total ?? 0;
         const totalPages = Math.ceil(total / pageSize);
 
         const mappeddata: getBookingHistoryAdminData[] = data.map((b) => {
