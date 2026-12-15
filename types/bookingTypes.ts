@@ -116,4 +116,12 @@ export interface BookingPageProps {
     bookHref?: string;
     ticketBaseHref?: string;
     dashboardHref?: string;
+};
+
+export type getBookingHistoryAdminData = {
+    bookingDetails: typeof bookings.$inferSelect;
+    userDetails: {
+        userName?: string | null;
+        userPhone?: string | null;
+    };
 }

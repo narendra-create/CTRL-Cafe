@@ -7,7 +7,7 @@ import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetail
 import { razorpay } from "@/lib/setup-files/razorpay.config";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
 import { formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/utils/tools";
-import { BookingDetailsResponse, DeviceType } from "@/types/bookingTypes";
+import { BookingDetailsResponse, DeviceType, getBookingHistoryAdminData } from "@/types/bookingTypes";
 import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
 import z from "zod";
@@ -1510,14 +1510,6 @@ export const get20DaysUpcomingBookingsAdmin = async (): Promise<{
         }
     }
 };
-
-type getBookingHistoryAdminData = {
-    bookingDetails: typeof bookings.$inferSelect;
-    userDetails: {
-        userName?: string | null;
-        userPhone?: string | null;
-    };
-}
 
 export const getBookingHistoryAdmin = async (pageInput: number): Promise<{
     success: boolean;
