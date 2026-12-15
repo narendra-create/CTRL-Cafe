@@ -148,7 +148,7 @@
 - [x] connect controllers with managedevices
 - [ ] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
 - [ ] Make booking history page for admin where he sees past bookings and customer phone and name
-- [ ] Fix bugs of new created functions in bookingController file
+- [x] Fix bugs of new created functions in bookingController file
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
