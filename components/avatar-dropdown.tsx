@@ -49,7 +49,7 @@ export function AvatarDropdown(props: Props) {
           <Link href={"/Dashboard"}>
             <DropdownMenuItem>Dashboard</DropdownMenuItem>
           </Link>
-          <Link href={"/bookings"}>
+          <Link href={"/Bookings"}>
             <DropdownMenuItem>Bookings</DropdownMenuItem>
           </Link>
           <Link href={"/settings"}>

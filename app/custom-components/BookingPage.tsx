@@ -10,6 +10,8 @@ import {
   Check,
   CheckCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Gamepad2,
   History,
@@ -31,17 +33,54 @@ import {
   formatTimeIntoShortReadableText,
 } from "@/lib/utils/tools";
 import type {
+  BookingListEntry,
   BookingListItem,
   BookingPageProps,
   BookingPageRole,
   BookingPaymentMethod,
   BookingStatus,
+  getBookingHistoryAdminData,
 } from "@/types/bookingTypes";
 
 /* Section: Types */
 type ActiveTab = "upcoming" | "history";
 
 /* Section: Helpers */
+function isAdminHistoryEntry(
+  entry: BookingListEntry,
+): entry is getBookingHistoryAdminData {
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    "bookingDetails" in entry &&
+    entry.bookingDetails !== undefined
+  );
+}
+
+function normalizeBookingEntry(entry: BookingListEntry): BookingListItem {
+  if (isAdminHistoryEntry(entry)) {
+    const { bookingDetails, userDetails } = entry;
+    return {
+      ...bookingDetails,
+      customerName:
+        userDetails?.userName?.trim() ||
+        bookingDetails.guestName?.trim() ||
+        null,
+      customerPhone:
+        userDetails?.userPhone?.trim() ||
+        bookingDetails.guestPhone?.trim() ||
+        null,
+    };
+  }
+  return entry;
+}
+
+function normalizeBookingEntries(
+  entries?: BookingListEntry[],
+): BookingListItem[] {
+  if (!Array.isArray(entries)) return [];
+  return entries.map(normalizeBookingEntry);
+}
 function normalizeDateValue(value: Date | string): Date | null {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value;
@@ -259,17 +298,47 @@ function StatusBadge({ status }: { status?: BookingStatus }) {
   );
 }
 
-function getRowGridClass(role: BookingPageRole): string {
-  return role === "admin"
-    ? "lg:grid-cols-[1.35fr_1.3fr_1.25fr_0.95fr_0.8fr]"
-    : "lg:grid-cols-[1.35fr_1.45fr_0.95fr_0.8fr_auto]";
+function getRowGridClass({
+  role,
+  showStatusCol,
+  showAmountCol,
+}: {
+  role: BookingPageRole;
+  showStatusCol: boolean;
+  showAmountCol: boolean;
+}): string {
+  if (role === "user") {
+    return "lg:grid-cols-[1.35fr_1.4fr_0.95fr_0.8fr_auto]";
+  }
+  if (showStatusCol && showAmountCol) {
+    return "lg:grid-cols-[1.35fr_1.3fr_1.15fr_0.95fr_0.8fr]";
+  }
+  if (showStatusCol) {
+    return "lg:grid-cols-[1.35fr_1.3fr_1.2fr_0.95fr]";
+  }
+  if (showAmountCol) {
+    return "lg:grid-cols-[1.35fr_1.3fr_1.2fr_0.8fr]";
+  }
+  return "lg:grid-cols-[1.2fr_1.35fr_1.35fr]";
 }
 
-function BookingRowSkeleton({ role }: { role: BookingPageRole }) {
+function BookingRowSkeleton({
+  role,
+  showStatusCol,
+  showAmountCol,
+}: {
+  role: BookingPageRole;
+  showStatusCol: boolean;
+  showAmountCol: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
-      className={`p-5 sm:p-6 grid grid-cols-1 gap-4 items-center ${getRowGridClass(role)}`}
+      className={`p-5 sm:p-6 grid grid-cols-1 gap-4 items-center ${getRowGridClass({
+        role,
+        showStatusCol,
+        showAmountCol,
+      })}`}
     >
       {role === "admin" && (
         <div className="space-y-2">
@@ -285,12 +354,16 @@ function BookingRowSkeleton({ role }: { role: BookingPageRole }) {
         <div className="h-6 w-44 rounded-md bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
         <div className="h-4 w-24 rounded-md bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
       </div>
-      <div>
-        <div className="h-7 w-28 rounded-full bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
-      </div>
-      <div>
-        <div className="h-6 w-16 rounded-md bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
-      </div>
+      {showStatusCol && (
+        <div>
+          <div className="h-7 w-28 rounded-full bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
+        </div>
+      )}
+      {showAmountCol && (
+        <div>
+          <div className="h-6 w-16 rounded-md bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
+        </div>
+      )}
       {role === "user" && (
         <div className="flex items-center gap-2.5 lg:justify-end">
           <div className="h-11 w-28 rounded-xl bg-paper-track dark:bg-zinc-800 motion-safe:animate-pulse" />
@@ -315,7 +388,7 @@ function EmptyBookingsState({
   const title = isHistory
     ? "No past bookings found"
     : role === "admin"
-      ? "No upcoming bookings in the next 30 days"
+      ? "No upcoming bookings in the next 20 days"
       : "No current or upcoming bookings";
 
   const description = isHistory
@@ -323,7 +396,7 @@ function EmptyBookingsState({
       ? "Completed or past sessions from customers and walk-ins will appear here."
       : "Once you complete a session at CTRL Cafe, it will show up here."
     : role === "admin"
-      ? "New online reservations and walk-in bookings for the next 30 days will appear here."
+      ? "New online reservations and walk-in bookings for the next 20 days will appear here."
       : "Ready to play? Book a PC, Console, Arcade, or VR setup in seconds.";
 
   return (
@@ -359,6 +432,8 @@ function EmptyBookingsState({
 function BookingRow({
   booking,
   role,
+  showStatusCol,
+  showAmountCol,
   nowMs,
   ticketBaseHref,
   isArmedArchive,
@@ -369,6 +444,8 @@ function BookingRow({
 }: {
   booking: BookingListItem;
   role: BookingPageRole;
+  showStatusCol: boolean;
+  showAmountCol: boolean;
   nowMs: number | null;
   ticketBaseHref: string;
   isArmedArchive: boolean;
@@ -389,8 +466,7 @@ function BookingRow({
   );
 
   const stations = getStationList(booking);
-  const stationsCount = booking.stationsCount ?? (stations.length || 1);
-  const playersCount = booking.playersCount ?? 1;
+  const playersCount = booking.playersCount;
   const paymentLabel = getPaymentMethodLabel(booking.paymentMethod);
   const { finalAmount, originalAmount, hasDiscount } =
     getBookingPayable(booking);
@@ -398,6 +474,12 @@ function BookingRow({
   const customerName = getCustomerName(booking);
   const customerPhone = getCustomerPhone(booking);
   const shortRef = booking.id.slice(0, 8).toUpperCase();
+  const sourceLabel =
+    booking.bookingSource === "offline"
+      ? "Walk-in"
+      : booking.bookingSource === "online"
+        ? "Online"
+        : null;
 
   const archiveActionNode = (
     <div className="flex items-center gap-2">
@@ -444,7 +526,9 @@ function BookingRow({
 
   return (
     <li
-      className={`p-5 sm:p-6 grid grid-cols-1 gap-4 items-center transition-colors hover:bg-paper-track dark:hover:bg-zinc-800 ${getRowGridClass(role)}`}
+      className={`p-5 sm:p-6 grid grid-cols-1 gap-4 items-center transition-colors hover:bg-paper-track dark:hover:bg-zinc-800 ${getRowGridClass(
+        { role, showStatusCol, showAmountCol },
+      )}`}
     >
       {/* Admin Column 1: Customer Name & Phone */}
       {role === "admin" && (
@@ -454,9 +538,9 @@ function BookingRow({
               <p className="font-heading text-lg sm:text-xl font-extrabold tracking-tight text-paper-foreground dark:text-zinc-100 truncate">
                 {customerName}
               </p>
-              {booking.bookingSource && (
+              {sourceLabel && (
                 <span className="inline-flex items-center rounded-md border border-paper-line bg-paper-track px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-paper-foreground dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
-                  {booking.bookingSource === "offline" ? "Walk-in" : "Online"}
+                  {sourceLabel}
                 </span>
               )}
             </div>
@@ -476,9 +560,11 @@ function BookingRow({
             )}
           </div>
 
-          <div className="lg:hidden shrink-0">
-            <StatusBadge status={booking.bookingStatus} />
-          </div>
+          {booking.bookingStatus !== undefined && (
+            <div className="lg:hidden shrink-0">
+              <StatusBadge status={booking.bookingStatus} />
+            </div>
+          )}
         </div>
       )}
 
@@ -517,7 +603,7 @@ function BookingRow({
           </p>
         </div>
 
-        {role === "user" && (
+        {role === "user" && booking.bookingStatus !== undefined && (
           <div className="lg:hidden shrink-0">
             <StatusBadge status={booking.bookingStatus} />
           </div>
@@ -526,9 +612,9 @@ function BookingRow({
 
       {/* Stations & Players Column */}
       <div className="min-w-0 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {stations.length > 0 ? (
-            stations.map((station, idx) => (
+        {stations.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {stations.map((station, idx) => (
               <span
                 key={`${station}-${idx}`}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-paper-line bg-paper-track px-2.5 py-1 text-sm font-bold text-paper-foreground dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
@@ -539,22 +625,12 @@ function BookingRow({
                 />
                 <span>{station}</span>
               </span>
-            ))
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-paper-line bg-paper-track px-2.5 py-1 text-sm font-bold text-paper-foreground dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100">
-              <Gamepad2
-                className="size-4 shrink-0 text-amber-700 dark:text-accent"
-                aria-hidden="true"
-              />
-              <span>
-                {stationsCount} {stationsCount === 1 ? "Station" : "Stations"}
-              </span>
-            </span>
-          )}
-        </div>
+            ))}
+          </div>
+        )}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base font-semibold text-[#3d372c] dark:text-zinc-200">
-          {booking.playersCount !== undefined && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm sm:text-base font-semibold text-[#3d372c] dark:text-zinc-200">
+          {playersCount !== undefined && (
             <span className="inline-flex items-center gap-1.5">
               <Users
                 className="size-4 shrink-0 text-amber-700 dark:text-accent"
@@ -565,6 +641,11 @@ function BookingRow({
               </span>
             </span>
           )}
+          {role === "user" && sourceLabel && (
+            <span className="inline-flex items-center rounded-md border border-paper-line bg-paper-track px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-paper-foreground dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
+              {sourceLabel}
+            </span>
+          )}
           <span className="font-mono text-sm font-semibold text-[#3d372c] dark:text-zinc-300">
             #{shortRef}
           </span>
@@ -572,44 +653,54 @@ function BookingRow({
       </div>
 
       {/* Desktop Status & Payment Column */}
-      <div className="hidden lg:flex lg:flex-col lg:items-start gap-1.5">
-        <StatusBadge status={booking.bookingStatus} />
-        {paymentLabel && (
-          <span className="text-sm font-semibold text-[#3d372c] dark:text-zinc-200">
-            {paymentLabel}
-          </span>
-        )}
-      </div>
-
-      {/* Amount Column */}
-      <div className="flex items-baseline justify-between gap-2 lg:block">
-        <span className="text-sm font-bold uppercase tracking-wide text-[#3d372c] dark:text-zinc-300 lg:hidden">
-          Total
-        </span>
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          {finalAmount !== null ? (
-            <>
-              {hasDiscount && originalAmount !== null && (
-                <del className="text-sm sm:text-base font-bold text-[#3d372c] dark:text-zinc-300 tabular-nums">
-                  ₹{formatMoneyAmount(originalAmount)}
-                </del>
-              )}
-              <span className="font-heading text-xl sm:text-2xl font-extrabold text-paper-foreground dark:text-zinc-100 tabular-nums">
-                {finalAmount === 0 ? "Free" : `₹${formatMoneyAmount(finalAmount)}`}
-              </span>
-            </>
+      {showStatusCol && (
+        <div className="hidden lg:flex lg:flex-col lg:items-start gap-1.5">
+          {booking.bookingStatus !== undefined ? (
+            <StatusBadge status={booking.bookingStatus} />
           ) : (
-            <span className="font-heading text-lg font-bold text-[#3d372c] dark:text-zinc-300">
+            <span className="text-sm font-semibold text-[#3d372c] dark:text-zinc-300">
               —
             </span>
           )}
           {paymentLabel && (
-            <span className="text-sm font-semibold text-[#3d372c] dark:text-zinc-300 lg:hidden">
-              · {paymentLabel}
+            <span className="text-sm font-semibold text-[#3d372c] dark:text-zinc-200">
+              {paymentLabel}
             </span>
           )}
         </div>
-      </div>
+      )}
+
+      {/* Amount Column */}
+      {showAmountCol && (
+        <div className="flex items-baseline justify-between gap-2 lg:block">
+          <span className="text-sm font-bold uppercase tracking-wide text-[#3d372c] dark:text-zinc-300 lg:hidden">
+            Total
+          </span>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            {finalAmount !== null ? (
+              <>
+                {hasDiscount && originalAmount !== null && (
+                  <del className="text-sm sm:text-base font-bold text-[#3d372c] dark:text-zinc-300 tabular-nums">
+                    ₹{formatMoneyAmount(originalAmount)}
+                  </del>
+                )}
+                <span className="font-heading text-xl sm:text-2xl font-extrabold text-paper-foreground dark:text-zinc-100 tabular-nums">
+                  {finalAmount === 0 ? "Free" : `₹${formatMoneyAmount(finalAmount)}`}
+                </span>
+              </>
+            ) : (
+              <span className="font-heading text-lg font-bold text-[#3d372c] dark:text-zinc-300">
+                —
+              </span>
+            )}
+            {paymentLabel && (
+              <span className="text-sm font-semibold text-[#3d372c] dark:text-zinc-300 lg:hidden">
+                · {paymentLabel}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Actions Column (users only) */}
       {role === "user" && (
@@ -650,36 +741,40 @@ export default function BookingPage({
   const armTimerRef = useRef<number | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("upcoming");
-  const [futureRows, setFutureRows] =
-    useState<BookingListItem[]>(futureBookings);
-  const [prevFutureProp, setPrevFutureProp] =
-    useState<BookingListItem[]>(futureBookings);
+  const [futureRows, setFutureRows] = useState<BookingListItem[]>(() =>
+    normalizeBookingEntries(futureBookings),
+  );
+  const [prevFutureProp, setPrevFutureProp] = useState(futureBookings);
 
   if (futureBookings !== prevFutureProp) {
     setPrevFutureProp(futureBookings);
-    setFutureRows(futureBookings);
+    setFutureRows(normalizeBookingEntries(futureBookings));
   }
 
   const initialHasHistory =
     !onFetchBookingHistory ||
     (Array.isArray(bookingHistory) && bookingHistory.length > 0);
 
-  const [historyRows, setHistoryRows] = useState<BookingListItem[]>(
-    bookingHistory ?? [],
+  const [historyRows, setHistoryRows] = useState<BookingListItem[]>(() =>
+    normalizeBookingEntries(bookingHistory),
   );
-  const [prevHistoryProp, setPrevHistoryProp] = useState<
-    BookingListItem[] | undefined
-  >(bookingHistory);
+  const [prevHistoryProp, setPrevHistoryProp] = useState(bookingHistory);
   const [hasLoadedHistory, setHasLoadedHistory] =
     useState<boolean>(initialHasHistory);
 
   if (bookingHistory !== prevHistoryProp) {
     setPrevHistoryProp(bookingHistory);
-    setHistoryRows(bookingHistory ?? []);
+    setHistoryRows(normalizeBookingEntries(bookingHistory));
     if (Array.isArray(bookingHistory) && bookingHistory.length > 0) {
       setHasLoadedHistory(true);
     }
   }
+
+  const [historyPage, setHistoryPage] = useState(1);
+  const [hasNextHistoryPage, setHasNextHistoryPage] = useState(false);
+  const [nextHistoryPage, setNextHistoryPage] = useState<
+    number | string | null
+  >(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isRefreshingFuture, setIsRefreshingFuture] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -726,14 +821,14 @@ export default function BookingPage({
     }, 4000);
   }
 
-  async function loadBookingHistory(forceReload = false) {
+  async function loadBookingHistory(forceReload = false, targetPage = 1) {
     if (!onFetchBookingHistory || isLoadingHistory) return;
     if (hasLoadedHistory && !forceReload) return;
 
     setIsLoadingHistory(true);
     setHistoryError(null);
     try {
-      const result = await onFetchBookingHistory();
+      const result = await onFetchBookingHistory(targetPage);
       if (!result.success) {
         const message = result.message || "Could not load past bookings.";
         setHistoryError(message);
@@ -745,11 +840,14 @@ export default function BookingPage({
         return;
       }
 
-      const loaded = result.data ?? [];
+      const loaded = normalizeBookingEntries(result.data);
       setHistoryRows(loaded);
+      setHistoryPage(targetPage);
+      setHasNextHistoryPage(Boolean(result.hasNextPage));
+      setNextHistoryPage(result.nextPage ?? null);
       setHasLoadedHistory(true);
       setLiveStatusMessage(
-        `Loaded ${loaded.length} past ${loaded.length === 1 ? "booking" : "bookings"}.`,
+        `Loaded ${loaded.length} past ${loaded.length === 1 ? "booking" : "bookings"} on page ${targetPage}.`,
       );
     } catch {
       const message = "Something went wrong while loading past bookings.";
@@ -777,7 +875,7 @@ export default function BookingPage({
         });
         return;
       }
-      const nextRows = result.data ?? [];
+      const nextRows = normalizeBookingEntries(result.data);
       setFutureRows(nextRows);
       setLiveStatusMessage(
         `Updated list with ${nextRows.length} ${nextRows.length === 1 ? "booking" : "bookings"}.`,
@@ -797,7 +895,7 @@ export default function BookingPage({
     clearArmedArchive();
     setActiveTab(nextTab);
     if (nextTab === "history" && !hasLoadedHistory && onFetchBookingHistory) {
-      void loadBookingHistory(false);
+      void loadBookingHistory(false, 1);
     }
   }
 
@@ -871,10 +969,26 @@ export default function BookingPage({
     }
   }
 
-  const upcomingTabLabel = isAdmin ? "Upcoming (30 Days)" : "Current Bookings";
+  const upcomingTabLabel = isAdmin ? "Upcoming (20 Days)" : "Current Bookings";
   const historyTabLabel = "Past Bookings";
   const displayedRows = activeTab === "upcoming" ? futureRows : historyRows;
   const activeTabId = activeTab === "upcoming" ? upcomingTabId : historyTabId;
+
+  const showStatusCol = displayedRows.some(
+    (item) => item.bookingStatus !== undefined,
+  );
+  const showAmountCol = displayedRows.some(
+    (item) => getBookingPayable(item).finalAmount !== null,
+  );
+  const hasAnyStations = displayedRows.some(
+    (item) => getStationList(item).length > 0,
+  );
+  const showHistoryPagination =
+    activeTab === "history" &&
+    !isLoadingHistory &&
+    !historyError &&
+    Boolean(onFetchBookingHistory) &&
+    (historyPage > 1 || hasNextHistoryPage);
 
   return (
     <main className="min-h-dvh bg-background text-foreground pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8">
@@ -894,7 +1008,7 @@ export default function BookingPage({
             </h1>
             <p className="mt-2.5 max-w-2xl text-base sm:text-lg font-medium text-[#3d372c] dark:text-zinc-200">
               {isAdmin
-                ? "Review scheduled bookings for the next 30 days or inspect past customer sessions."
+                ? "Review scheduled bookings for the next 20 days or inspect past customer sessions."
                 : "View your active and upcoming sessions, or check your past bookings anytime."}
             </p>
           </div>
@@ -1011,7 +1125,7 @@ export default function BookingPage({
               <button
                 type="button"
                 disabled={isLoadingHistory}
-                onClick={() => void loadBookingHistory(true)}
+                onClick={() => void loadBookingHistory(true, historyPage)}
                 className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-paper-line bg-paper px-3.5 py-2 text-sm sm:text-base font-bold text-paper-foreground transition-colors hover:border-foreground dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-400 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <RotateCw
@@ -1038,13 +1152,17 @@ export default function BookingPage({
               historyRows.length > 0)) && (
             <div
               aria-hidden="true"
-              className={`hidden lg:grid gap-4 items-center border-b-2 border-paper-line bg-paper-track px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#3d372c] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ${getRowGridClass(role)}`}
+              className={`hidden lg:grid gap-4 items-center border-b-2 border-paper-line bg-paper-track px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#3d372c] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 ${getRowGridClass(
+                { role, showStatusCol, showAmountCol },
+              )}`}
             >
               {isAdmin && <span>Customer</span>}
               <span>Date &amp; Time</span>
-              <span>{isAdmin ? "Stations & Players" : "Session & Stations"}</span>
-              <span>Status</span>
-              <span>Amount</span>
+              <span>
+                {hasAnyStations ? "Stations & Session" : "Session Details"}
+              </span>
+              {showStatusCol && <span>Status</span>}
+              {showAmountCol && <span>Amount</span>}
               {!isAdmin && <span className="text-right">Actions</span>}
             </div>
           )}
@@ -1056,9 +1174,21 @@ export default function BookingPage({
               aria-label="Loading past bookings"
               className="divide-y divide-paper-line dark:divide-zinc-700"
             >
-              <BookingRowSkeleton role={role} />
-              <BookingRowSkeleton role={role} />
-              <BookingRowSkeleton role={role} />
+              <BookingRowSkeleton
+                role={role}
+                showStatusCol={true}
+                showAmountCol={true}
+              />
+              <BookingRowSkeleton
+                role={role}
+                showStatusCol={true}
+                showAmountCol={true}
+              />
+              <BookingRowSkeleton
+                role={role}
+                showStatusCol={true}
+                showAmountCol={true}
+              />
             </div>
           ) : activeTab === "history" && historyError ? (
             <div
@@ -1077,7 +1207,7 @@ export default function BookingPage({
               {onFetchBookingHistory && (
                 <button
                   type="button"
-                  onClick={() => void loadBookingHistory(true)}
+                  onClick={() => void loadBookingHistory(true, historyPage)}
                   className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-accent-foreground bg-accent px-5 py-2.5 font-heading text-base font-extrabold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <RotateCw className="size-4 shrink-0" aria-hidden="true" />
@@ -1092,25 +1222,72 @@ export default function BookingPage({
               bookHref={bookHref}
             />
           ) : (
-            <ul
-              role="list"
-              className="divide-y divide-paper-line dark:divide-zinc-700"
-            >
-              {displayedRows.map((booking) => (
-                <BookingRow
-                  key={booking.id}
-                  booking={booking}
-                  role={role}
-                  nowMs={nowMs}
-                  ticketBaseHref={ticketBaseHref}
-                  isArmedArchive={armedArchiveId === booking.id}
-                  isArchiving={archivingId === booking.id}
-                  onArmArchive={handleArmArchive}
-                  onCancelArmArchive={clearArmedArchive}
-                  onConfirmArchive={handleConfirmArchive}
-                />
-              ))}
-            </ul>
+            <>
+              <ul
+                role="list"
+                className="divide-y divide-paper-line dark:divide-zinc-700"
+              >
+                {displayedRows.map((booking) => (
+                  <BookingRow
+                    key={booking.id}
+                    booking={booking}
+                    role={role}
+                    showStatusCol={showStatusCol}
+                    showAmountCol={showAmountCol}
+                    nowMs={nowMs}
+                    ticketBaseHref={ticketBaseHref}
+                    isArmedArchive={armedArchiveId === booking.id}
+                    isArchiving={archivingId === booking.id}
+                    onArmArchive={handleArmArchive}
+                    onCancelArmArchive={clearArmedArchive}
+                    onConfirmArchive={handleConfirmArchive}
+                  />
+                ))}
+              </ul>
+
+              {showHistoryPagination && (
+                <nav
+                  aria-label="Past bookings pagination"
+                  className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-paper-line bg-paper-track px-5 py-4 sm:px-6 dark:border-zinc-700 dark:bg-zinc-800"
+                >
+                  <span className="font-heading text-sm sm:text-base font-extrabold text-paper-foreground dark:text-zinc-100 tabular-nums">
+                    Page {historyPage}
+                  </span>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={historyPage <= 1 || isLoadingHistory}
+                      onClick={() =>
+                        void loadBookingHistory(
+                          true,
+                          Math.max(1, historyPage - 1),
+                        )
+                      }
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-paper-line bg-paper px-4 py-2 font-heading text-sm sm:text-base font-bold text-paper-foreground transition-colors hover:border-paper-foreground disabled:cursor-not-allowed disabled:border-paper-line disabled:bg-paper-track disabled:text-[#3d372c] dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-300 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Previous</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!hasNextHistoryPage || isLoadingHistory}
+                      onClick={() =>
+                        void loadBookingHistory(
+                          true,
+                          Number(nextHistoryPage) || historyPage + 1,
+                        )
+                      }
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-accent-foreground bg-accent px-4 py-2 font-heading text-sm sm:text-base font-extrabold text-accent-foreground transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:border-paper-line disabled:bg-paper-track disabled:text-[#3d372c] dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </div>
+                </nav>
+              )}
+            </>
           )}
         </section>
       </div>

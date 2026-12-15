@@ -95,10 +95,22 @@ export interface BookingListItem {
     createdAt?: Date | string;
 }
 
+export type getBookingHistoryAdminData = {
+    bookingDetails: typeof bookings.$inferSelect;
+    userDetails: {
+        userName?: string | null;
+        userPhone?: string | null;
+    };
+};
+
+export type BookingListEntry = BookingListItem | getBookingHistoryAdminData;
+
 export interface BookingListResponse {
     success: boolean;
     message?: string;
-    data?: BookingListItem[];
+    data?: BookingListEntry[];
+    nextPage?: number | string | null;
+    hasNextPage?: boolean;
 }
 
 export interface ArchiveBookingResponse {
@@ -108,20 +120,12 @@ export interface ArchiveBookingResponse {
 
 export interface BookingPageProps {
     role: BookingPageRole;
-    futureBookings?: BookingListItem[];
-    bookingHistory?: BookingListItem[];
-    onFetchBookingHistory?: () => Promise<BookingListResponse>;
+    futureBookings?: BookingListEntry[];
+    bookingHistory?: BookingListEntry[];
+    onFetchBookingHistory?: (page: number) => Promise<BookingListResponse>;
     onFetchFutureBookings?: () => Promise<BookingListResponse>;
     onArchiveBooking?: (bookingId: string) => Promise<ArchiveBookingResponse>;
     bookHref?: string;
     ticketBaseHref?: string;
     dashboardHref?: string;
-};
-
-export type getBookingHistoryAdminData = {
-    bookingDetails: typeof bookings.$inferSelect;
-    userDetails: {
-        userName?: string | null;
-        userPhone?: string | null;
-    };
 }
