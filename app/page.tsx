@@ -3,7 +3,7 @@ import {
   HookSection,
   PopularSection,
   RewardsHomepageSection,
-} from "@/app/custom-components/ui-sections/Homepage-Sections";
+} from "@/app/_custom-components/ui-sections/Homepage-Sections";
 import { getFreeSeatsCount } from "@/lib/controllers/bookingController";
 import { getCurrentPoints } from "@/lib/controllers/profileController";
 import { Suspense } from "react";

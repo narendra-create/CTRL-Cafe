@@ -8,7 +8,7 @@ import {
   ScanTicketCard,
   WalkInBookingForm,
   formatTodayHeading,
-} from "@/app/custom-components/ui-sections/Dashboard-Sections";
+} from "@/app/_custom-components/ui-sections/Dashboard-Sections";
 import { AdminDashboardProps } from "@/types/dashboardTypes";
 
 /* Section: Main Component */

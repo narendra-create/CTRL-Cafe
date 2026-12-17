@@ -15,16 +15,16 @@ import {
   DeviceFilterGrid,
   DeviceFilterItem,
   FrontendDeviceType,
-} from "@/app/custom-components/DeviceFilterCard";
-import HookCard from "@/app/custom-components/cards/HookCard";
-import type { HookCardProps } from "@/app/custom-components/cards/HookCard";
+} from "@/app/_custom-components/DeviceFilterCard";
+import HookCard from "@/app/_custom-components/cards/HookCard";
+import type { HookCardProps } from "@/app/_custom-components/cards/HookCard";
 import Link from "next/link";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
-import PopularCard from "@/app/custom-components/cards/PopularCard";
-import type { PopularCardProps } from "@/app/custom-components/cards/PopularCard";
-import RewardsSection from "@/app/custom-components/ui-sections/Reward-Sections";
-import MembershipSection from "@/app/custom-components/ui-sections/MembershipSection";
-import SnacksSection from "@/app/custom-components/ui-sections/SnacksSection";
+import PopularCard from "@/app/_custom-components/cards/PopularCard";
+import type { PopularCardProps } from "@/app/_custom-components/cards/PopularCard";
+import RewardsSection from "@/app/_custom-components/ui-sections/Reward-Sections";
+import MembershipSection from "@/app/_custom-components/ui-sections/MembershipSection";
+import SnacksSection from "@/app/_custom-components/ui-sections/SnacksSection";
 import { redirect } from "next/navigation";
 
 const Herosection = ({

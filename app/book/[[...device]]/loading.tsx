@@ -1,4 +1,4 @@
-import BookPageSkeleton from "@/app/custom-components/skeletons/BookPageSkeleton";
+import BookPageSkeleton from "@/app/_custom-components/skeletons/BookPageSkeleton";
 
 export default function Loading() {
   return <BookPageSkeleton />;

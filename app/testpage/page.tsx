@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import DeviceCard from "@/app/custom-components/cards/deviceCard";
-import GameCard from "@/app/custom-components/cards/gameCard";
+import DeviceCard from "@/app/_custom-components/cards/deviceCard";
+import GameCard from "@/app/_custom-components/cards/gameCard";
 import { mockupDevices } from "@/app/mockdata/deviceData";
 import type { deviceCardType } from "@/types/deviceTypes";
 import type { gameCardProps } from "@/types/gameTypes";

@@ -2,7 +2,7 @@
 import { getActiveBooking } from "@/lib/controllers/bookingController";
 import RetryBookingCard, {
   ActiveBookingHold,
-} from "@/app/custom-components/cards/RetryBookingCard";
+} from "@/app/_custom-components/cards/RetryBookingCard";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 

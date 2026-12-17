@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import type { gameCardProps } from "@/types/gameTypes";
 import type { RawgGame } from "@/types/rawgApiTypes";
 import { mapRawgGame } from "@/lib/utils/gamesMapper";
-import GameCard from "@/app/custom-components/cards/gameCard";
+import GameCard from "@/app/_custom-components/cards/gameCard";
 import { ChevronsLeft, ChevronsRight, CircleAlert, X } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 import type { DeviceWithInstalledGames } from "@/types/gameTypes";
-import ShortDeviceCard from "@/app/custom-components/cards/shortDeviceCard";
+import ShortDeviceCard from "@/app/_custom-components/cards/shortDeviceCard";
 import type { DeviceType } from "@/types/bookingTypes";
 import { useDebounce } from "@/lib/utils/hooks";
 import {

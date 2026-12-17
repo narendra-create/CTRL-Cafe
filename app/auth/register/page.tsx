@@ -1,5 +1,5 @@
 "use client";
-import AlreadyLoggedIn from "@/app/custom-components/already-logged-in";
+import AlreadyLoggedIn from "@/app/_custom-components/already-logged-in";
 import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";

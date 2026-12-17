@@ -1,4 +1,4 @@
-import BookingPage from "@/app/custom-components/BookingPage";
+import BookingPage from "@/app/_custom-components/BookingPage";
 import {
   deleteBooking,
   get20DaysUpcomingBookingsAdmin,

@@ -10,7 +10,7 @@ import { toast } from "@/components/ui/toast";
 import { downloadBookingCalendar } from "@/lib/utils/tools";
 import BookingTicketCard, {
   TicketCardProps,
-} from "@/app/custom-components/cards/BookingTicketCard";
+} from "@/app/_custom-components/cards/BookingTicketCard";
 import type { BookingDetailsData } from "@/types/bookingTypes";
 import { Calendar, Coffee, Headphones, Loader2, Wifi } from "lucide-react";
 

@@ -1,5 +1,5 @@
 import { BookingProvider } from "@/app/book/Book-page-contaxt";
-import BookingSidebar from "@/app/custom-components/Booking-Sidebar";
+import BookingSidebar from "@/app/_custom-components/Booking-Sidebar";
 import { checkRedeemCode } from "@/lib/actions/rewardActions";
 import { getActiveBooking } from "@/lib/controllers/bookingController";
 import React, { ReactNode } from "react";

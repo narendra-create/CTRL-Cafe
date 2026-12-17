@@ -1,5 +1,5 @@
 "use client";
-import AlreadyLoggedIn from "@/app/custom-components/already-logged-in";
+import AlreadyLoggedIn from "@/app/_custom-components/already-logged-in";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";

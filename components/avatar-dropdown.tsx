@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import ThemeChangeButton from "@/app/custom-components/ThemeChangeButton";
+import ThemeChangeButton from "@/app/_custom-components/ThemeChangeButton";
 
 type Props = {
   name: string;

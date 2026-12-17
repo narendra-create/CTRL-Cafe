@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
 import { getInitials } from "@/lib/utils/tools";
-import ThemeChangeButton from "@/app/custom-components/ThemeChangeButton";
+import ThemeChangeButton from "@/app/_custom-components/ThemeChangeButton";
 import { getProfileDetails } from "@/lib/controllers/profileController";
 
 const Navbar = async () => {

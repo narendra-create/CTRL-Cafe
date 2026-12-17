@@ -20,8 +20,8 @@ import {
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { addFoodType } from "@/lib/validations/foodValidation";
-import SnackStatCard from "@/app/custom-components/cards/SnackStatCard";
-import FoodCard from "@/app/custom-components/cards/FoodCard";
+import SnackStatCard from "@/app/_custom-components/cards/SnackStatCard";
+import FoodCard from "@/app/_custom-components/cards/FoodCard";
 import SnackFormDialog from "./SnackFormDialog";
 import AdminSnacksInsights from "./AdminSnacksInsights";
 import type {

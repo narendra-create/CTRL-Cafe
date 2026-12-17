@@ -10,7 +10,7 @@ import {
   type updateDeviceInput,
 } from "@/lib/validations/deviceValidation";
 import { DEVICE_TYPE_META } from "@/lib/utils/deviceHelpers";
-import { DeviceCategoryIcon } from "@/app/custom-components/cards/ManageDeviceCard";
+import { DeviceCategoryIcon } from "@/app/_custom-components/cards/ManageDeviceCard";
 import type { DeviceCategory, DeviceWithStations } from "@/types/deviceTypes";
 
 export interface DialogActionResult {

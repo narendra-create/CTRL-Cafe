@@ -1,4 +1,4 @@
-import ActiveBookingPopup from "@/app/custom-components/ActiveBookingClient";
+import ActiveBookingPopup from "@/app/_custom-components/ActiveBookingClient";
 import { createClient } from "@/lib/supabase/serverClient";
 
 export default async function ActiveBookingGate() {

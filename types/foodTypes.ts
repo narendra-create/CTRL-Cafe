@@ -1,4 +1,4 @@
-import type { FoodCardProps } from "@/app/custom-components/cards/FoodCard";
+import type { FoodCardProps } from "@/app/_custom-components/cards/FoodCard";
 import { foodCategoryEnum, foodItems } from "@/src/db/schema";
 
 import type { addFoodType } from "@/lib/validations/foodValidation";

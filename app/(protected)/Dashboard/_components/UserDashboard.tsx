@@ -7,7 +7,7 @@ import {
   CurrentSessionSection,
   FavouriteGamesSection,
   UserDashboardHeroBand,
-} from "@/app/custom-components/ui-sections/Dashboard-Sections";
+} from "@/app/_custom-components/ui-sections/Dashboard-Sections";
 import {
   UserDashboardBookingItem,
   UserDashboardProps,

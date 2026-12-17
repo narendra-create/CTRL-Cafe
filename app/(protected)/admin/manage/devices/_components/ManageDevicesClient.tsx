@@ -35,7 +35,7 @@ import type {
 import ManageDeviceCard, {
   DeviceCategoryIcon,
   DeviceStatusBadge,
-} from "@/app/custom-components/cards/ManageDeviceCard";
+} from "@/app/_custom-components/cards/ManageDeviceCard";
 import DeviceFormDialog, { type DialogActionResult } from "./DeviceFormDialog";
 import StationFormDialog from "./StationFormDialog";
 import type {

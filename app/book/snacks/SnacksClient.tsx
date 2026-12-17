@@ -1,6 +1,6 @@
 "use client";
-import FoodCard from "@/app/custom-components/cards/FoodCard";
-import SnacksPageSkeleton from "@/app/custom-components/skeletons/SnacksPageSkeleton";
+import FoodCard from "@/app/_custom-components/cards/FoodCard";
+import SnacksPageSkeleton from "@/app/_custom-components/skeletons/SnacksPageSkeleton";
 import React, { useEffect, useState } from "react";
 import { getFoodItems } from "@/lib/controllers/foodController";
 import { foodItems } from "@/src/db/schema";
