@@ -1,9 +1,10 @@
-"use server";
+import "server-only";
 import { createClient } from "@/lib/supabase/serverClient";
 import { profiles } from "@/src/db/schema";
 import { db } from "@/src/index";
 import { eq } from "drizzle-orm";
 import { AccountType } from "@/types/helperTypes";
+import { headers } from "next/headers";
 
 export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
     const supabase = await createClient();
@@ -22,3 +23,16 @@ export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
 
     return { dbuser };
 };
+
+export async function getClientIp(): Promise<string | null> {
+    const headersList = await headers();
+
+    const forwardedFor = headersList.get("x-forwarded-for");
+
+    const ip =
+        forwardedFor?.split(",")[0]?.trim() ||
+        headersList.get("x-real-ip")?.trim() ||
+        null;
+
+    return ip;
+}
