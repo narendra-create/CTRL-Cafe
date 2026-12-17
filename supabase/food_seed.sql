@@ -1,7 +1,7 @@
 -- ==============================================================================
 -- Food Items Seed File
 -- Location: supabase/food_seed.sql
--- Source: app/mockdata/foodData.ts
+-- Source: app/_mockdata/foodData.ts
 -- ==============================================================================
 
 INSERT INTO public.food_items (

@@ -4,7 +4,7 @@ import SnacksPageSkeleton from "@/app/_custom-components/skeletons/SnacksPageSke
 import React, { useEffect, useState } from "react";
 import { getFoodItems } from "@/lib/controllers/foodController";
 import { foodItems } from "@/src/db/schema";
-import mockFoodItems from "@/app/mockdata";
+import mockFoodItems from "@/app/_mockdata";
 import { useBooking } from "@/app/book/Book-page-contaxt";
 
 const SnacksClient = () => {
