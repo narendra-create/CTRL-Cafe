@@ -27,3 +27,38 @@ const limiters = Object.fromEntries(
         }),
     ])
 ) as Record<RateLimitAction, Ratelimit>;
+
+export async function checkRateLimit(action: RateLimitAction, scopeKey: string): Promise<{
+    allowed: any,
+    retryAfterSeconds: number;
+    headers: any
+}> {
+    const limiter = limiters[action];
+    const { failClosed } = POLICY_CONFIG[action];
+    try {
+        const res = await limiter.limit(scopeKey);
+        const retryAfterSeconds = Math.max(1, Math.ceil((res.reset - Date.now()) / 1000));
+
+        return {
+            allowed: res.success,
+            retryAfterSeconds,
+            headers: {
+                "X-RateLimit-Limit": String(res.limit),
+                "X-RateLimit-Remaining": String(res.remaining),
+                "X-RateLimit-Reset": String(res.reset),
+                ...(res.success ? {} : { "Retry-After": String(retryAfterSeconds) })
+            }
+        };
+    }
+    catch (err) {
+        console.error(`[RateLimit:${action}]`, err);
+        if (failClosed) {
+            return {
+                allowed: false,
+                retryAfterSeconds: 60,
+                headers: { "Retry-After": "60" }
+            };
+        };
+        return { allowed: true, retryAfterSeconds: 0, headers: {} }
+    }
+}
