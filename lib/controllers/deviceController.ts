@@ -6,7 +6,8 @@ import { addStationToDeviceInput, addStationToDeviceSchema, deviceAddSchema, upd
 import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
-import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;
@@ -190,8 +191,15 @@ export const getDevices = async (input?: getDeviceInputType): Promise<{
     data?: DeviceWithStations[]
 }> => {
     try {
+        const ip = await getClientIp();
+        const rl = await checkRateLimit("general", `getDevices:ip:$${ip}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Retry After - ${rl.retryAfterSeconds}s`
+            }
+        }
         const now = new Date();
-
         const starting = input?.startTime ? new Date(input.startTime) : now;
         const ending = input?.endTime ? new Date(input.endTime) : new Date(starting.getTime() + 2 * 60 * 60 * 1000); //Two hours after starttime
         const [gotDevices, bookedRows] = await Promise.all([
