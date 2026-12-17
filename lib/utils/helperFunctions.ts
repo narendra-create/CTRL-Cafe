@@ -5,6 +5,7 @@ import { db } from "@/src/index";
 import { eq } from "drizzle-orm";
 import { AccountType } from "@/types/helperTypes";
 import { headers } from "next/headers";
+import { isIP } from "node:net";
 
 export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
     const supabase = await createClient();
@@ -24,15 +25,36 @@ export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
     return { dbuser };
 };
 
-export async function getClientIp(): Promise<string | null> {
-    const headersList = await headers();
+function normalizeIp(raw: string | null | undefined): string | null {
+    if (!raw) return null;
+    let value = raw.trim();
+    // Strip IPv4-mapped IPv6 prefix (e.g. "::ffff:203.0.113.5")
+    if (value.toLowerCase().startsWith("::ffff:")) {
+        value = value.slice(7);
+    }
+    // Strip port if proxy sends "1.2.3.4:12345" or "[::1]:12345"
+    if (value.startsWith("[")) {
+        const endBracket = value.indexOf("]");
+        if (endBracket !== -1) value = value.slice(1, endBracket);
+    } else if (value.includes(".") && value.includes(":")) {
+        value = value.split(":")[0];
+    }
+    return isIP(value) ? value : null;
+}
 
-    const forwardedFor = headersList.get("x-forwarded-for");
+export async function getClientIp(reqHeaders?: Headers): Promise<string | null> {
+    const headersList = reqHeaders ?? (await headers());
 
-    const ip =
-        forwardedFor?.split(",")[0]?.trim() ||
-        headersList.get("x-real-ip")?.trim() ||
-        null;
+    const candidates = [
+        headersList.get("x-vercel-forwarded-for")?.split(",")[0],
+        headersList.get("cf-connecting-ip"),
+        headersList.get("x-real-ip"),
+        headersList.get("x-forwarded-for")?.split(",")[0],
+    ];
 
-    return ip;
+    for (const c of candidates) {
+        const validIp = normalizeIp(c);
+        if (validIp) return validIp;
+    };
+    return process.env.NODE_ENV === "development" ? "127.0.0.1" : null;
 }
