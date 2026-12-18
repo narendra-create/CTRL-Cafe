@@ -144,9 +144,7 @@ export const checkRedeemCode = async (code: string): Promise<{
 }> => {
     try {
         const ip = await getClientIp();
-        console.log("this is ip- ", ip);
         const rl = await checkRateLimit("redeemCheck", `checkRedeemCode:ip:${ip}`);
-        console.log("tthis is rl - ", rl);
         if (!rl.allowed) {
             return {
                 success: false,
