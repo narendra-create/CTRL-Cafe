@@ -6,6 +6,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getClientIp } from "@/lib/utils/helperFunctions";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export default function LoginPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -173,6 +175,13 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("auth", `login:ip:${ip}`);
+    if (!rl.allowed) {
+      setError(`Limit Reached, Try again after ${rl.retryAfterSeconds}s`);
+      setLoading(false);
+      return;
+    }
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({
       email: formdata.get("email") as string,
