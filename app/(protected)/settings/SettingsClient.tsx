@@ -18,6 +18,8 @@ import {
 import { ArrowRight, Gamepad2, Loader2, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { deleteBooking } from "@/lib/controllers/bookingController";
+import { getClientIp } from "@/lib/utils/helperFunctions";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 const GOAL = 65;
 
@@ -310,6 +312,20 @@ export default function SettingsClient({
     }
     setPwStatus("saving");
     try {
+      const ip = await getClientIp();
+      const rl = await checkRateLimit(
+        "auth",
+        `signInWithPassword:email:${email}:ip:${ip}`,
+      );
+      if (!rl.allowed) {
+        setPwError(`Limit Reached, Try Again After ${rl.retryAfterSeconds}s`);
+        toast.add({
+          type: "error",
+          description: "Limit Reached",
+        });
+        setPwStatus("error");
+        return;
+      }
       const supabase = createClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: email,
@@ -473,6 +489,19 @@ export default function SettingsClient({
     method: "connect" | "disconnect",
   ) {
     try {
+      const ip = await getClientIp();
+      const rl = await checkRateLimit(
+        "auth",
+        `linkAccount:email:${email}:ip:${ip}`,
+      );
+      if (!rl.allowed) {
+        toast.add({
+          type: "error",
+          title: "Limit Reached",
+          description: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`,
+        });
+        return;
+      }
       const supabase = createClient();
       if (method === "connect") {
         const { error: accountConnectError } = await supabase.auth.linkIdentity(
