@@ -1,15 +1,21 @@
 import { NextResponse, NextRequest } from "next/server";
 import type { RawgGamesResponse } from "@/types/rawgApiTypes";
-import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function POST(req: NextRequest) {
-    const { error: authError } = await resolveAuthenticatedUser("admin");
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
     if (authError) {
         return NextResponse.json(
             { error: authError.message },
             { status: 400 }
         )
-    }
+    };
+
+    const rl = await checkRateLimit("general", `browseGamesApi:admin:${dbuser.userId}`);
+    if (!rl.allowed) {
+        return NextResponse.json({ error: `Limit Reached, Retry after ${rl.retryAfterSeconds}` }, { status: 429 })
+    };
     const api_key = process.env.RAWG_API_KEY;
     if (!api_key) {
         return NextResponse.json(
