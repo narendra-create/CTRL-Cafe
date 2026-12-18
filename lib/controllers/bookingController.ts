@@ -2,7 +2,7 @@
 import { db } from "@/src/index";
 import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
 import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte, notInArray, count } from "drizzle-orm";
-import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
@@ -11,6 +11,7 @@ import { BookingDetailsResponse, DeviceType, getBookingHistoryAdminData } from "
 import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
 import z from "zod";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -273,6 +274,13 @@ export const holdSeat = async (input: SeatHoldeInput): Promise<{
         //Verify authentication
         const { dbuser, error } = await resolveAuthenticatedUser("user");
         if (error) return error;
+        const rl = await checkRateLimit("booking", `holdSeat:user:${dbuser.userId}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
+            }
+        };
         //Parsing
         const { error: zoderror, data: parsed } = seatHoldSchema.safeParse(input);
         if (zoderror) { return { success: false, message: zoderror.message } };
@@ -458,6 +466,14 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
         //Checking Input
         const { data: parsedinput, error: zodError } = bookSeatSchema.safeParse(input);
         if (zodError) return { success: false, message: zodError.message };
+        const ip = await getClientIp();
+        const rl = await checkRateLimit("booking", `bookSeat:userId:${dbuser.userId}:ip:${ip}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+            }
+        };
         //Check if seat held and belongs to current user
         const [booking] = await db.select().from(bookings).where(and(
             eq(bookings.id, parsedinput.bookingId),
@@ -682,6 +698,13 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
     try {
         const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
         if (authError) return authError;
+        const rl = await checkRateLimit("booking", `cancelBooking:userId:${dbuser.userId}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+            }
+        };
         if (!inputBookingId) return { success: false, message: "Please Provide booking Id" };
         const parsedbookingId = z.uuid().safeParse(inputBookingId);
         if (!parsedbookingId.success) {
@@ -807,6 +830,13 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
         //Authentication check
         const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
         if (authError) return authError;
+        const rl = await checkRateLimit("paymentVerify", `verifyPayment:user:${dbuser.userId}:bookingId:${parsedInput.bookingId}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
+            }
+        };
 
         //OwnerShip Check
         const [bookingresponse] = await db.select({
@@ -935,8 +965,16 @@ export const checkBooking = async (bookingId: string): Promise<{
     isValid?: boolean;
 }> => {
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
+        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
         if (authError) return { success: false, message: authError.message, isValid: false };
+        const ip = await getClientIp();
+        const rl = await checkRateLimit("general", `checkBooking:admin:${dbuser.userId}:ip:${ip}`);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached,Try again after ${rl.retryAfterSeconds}s`
+            }
+        };
 
         if (bookingId.length <= 5) {
             return {
