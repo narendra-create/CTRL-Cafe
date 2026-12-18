@@ -3,12 +3,20 @@ import { resendClient } from "@/lib/setup-files/resend-client";
 import { redis } from "@/lib/setup-files/redis";
 import { getkey, generateOTP } from "@/lib/utils/tools";
 import { otpVerificationEmail } from "@/app/_custom-components/email-templates/otp-verification";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function sendOtp(email: string, name?: string): Promise<{ success: boolean; error?: string }> {
     //Checking if email is correct
     const key = email.trim().toLowerCase();
     if (!key || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) {
         return { success: false, error: "Invalid email address." };
+    };
+    const rl = await checkRateLimit("otpSend", `sendOtp:email:${email}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            error: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+        }
     };
 
     //Generating 6 digit otp
@@ -50,6 +58,13 @@ export async function sendOtp(email: string, name?: string): Promise<{ success: 
 export async function verifyOtp(otp: string, email: string): Promise<{ success: boolean; error?: string }> {
     const rediskey = getkey("otp", email);
 
+    const rl = await checkRateLimit("otpVerify", `verifyOtp:email:${email}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            error: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+        }
+    };
     const stored = await redis.get(rediskey);
     if (!stored) {
         return { success: false, error: "Code expired or was never sent. Request a new one." };
