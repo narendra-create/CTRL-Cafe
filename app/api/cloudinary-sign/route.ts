@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import cloudinary from '@/lib/setup-files/cloudinary.config';
 import { createClient } from '@/lib/supabase/serverClient';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
+import { getClientIp } from '@/lib/utils/helperFunctions';
 
 export async function POST(request: Request) {
     try {
@@ -10,7 +12,16 @@ export async function POST(request: Request) {
         const claims = await supabase.auth.getClaims();
         if (!claims.data) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
+        };
+
+        const ip = await getClientIp();
+        const rl = await checkRateLimit("sensitiveAction", `cloudinarySign:admin:${claims.data.claims.sub}:ip:${ip}`);
+        if (!rl.allowed) {
+            return NextResponse.json(
+                { error: `Limit Reached, Try again after ${rl.retryAfterSeconds}s` },
+                { status: 429 }
+            )
+        };
 
         // Get current time in seconds
         const timestamp = Math.round(new Date().getTime() / 1000);
