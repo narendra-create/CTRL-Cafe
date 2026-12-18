@@ -3,6 +3,8 @@ import { bookings, profiles, redeemCode } from "@/src/db/schema";
 import { and, eq, gt, gte, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
 import { createClient } from "@/lib/supabase/serverClient";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { getClientIp } from "@/lib/utils/helperFunctions";
 
 //Helping Functions
 export const addPoints = async (userId: string, bookingId: string): Promise<{
@@ -141,6 +143,16 @@ export const checkRedeemCode = async (code: string): Promise<{
     currentPoints?: number | string;
 }> => {
     try {
+        const ip = await getClientIp();
+        console.log("this is ip- ", ip);
+        const rl = await checkRateLimit("redeemCheck", `checkRedeemCode:ip:${ip}`);
+        console.log("tthis is rl - ", rl);
+        if (!rl.allowed) {
+            return {
+                success: false,
+                message: `Limit Reached, Try after ${rl.retryAfterSeconds}s`
+            }
+        };
         const inputCode = code.trim().toUpperCase();
         if (!inputCode) {
             return {
