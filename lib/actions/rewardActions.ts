@@ -50,6 +50,14 @@ export const redeemPoints = async (userId: string): Promise<{
     message?: string;
 }> => {
     const [findUser] = await db.select({ availablePoints: profiles.rewardPoints, id: profiles.id }).from(profiles).where(eq(profiles.id, userId));
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("redeemCheck", `redeemPoints:userId:${findUser.id}:ip:${ip}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+        }
+    };
     if (!findUser) return { success: false, message: "User Not Found" };
     if (findUser.availablePoints < 65) {
         return {
