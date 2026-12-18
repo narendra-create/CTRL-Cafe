@@ -3,6 +3,8 @@ import BookingSidebar from "@/app/_custom-components/Booking-Sidebar";
 import { checkRedeemCode } from "@/lib/actions/rewardActions";
 import { getActiveBooking } from "@/lib/controllers/bookingController";
 import React, { ReactNode } from "react";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { getClientIp } from "@/lib/utils/helperFunctions";
 
 const layout = async ({ children }: { children: ReactNode }) => {
   const result = await getActiveBooking();
@@ -11,6 +13,17 @@ const layout = async ({ children }: { children: ReactNode }) => {
 
   async function handleCheckRedeemCode(code: string) {
     "use server";
+    const ip = await getClientIp();
+    const rl = await checkRateLimit(
+      "redeemCheck",
+      `checkRedeemCodeWrapper:ip:${ip}`,
+    );
+    if (!rl.allowed) {
+      return {
+        success: false,
+        message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`,
+      };
+    }
     return await checkRedeemCode(code);
   }
 
