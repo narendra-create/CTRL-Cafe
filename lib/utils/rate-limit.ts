@@ -12,6 +12,7 @@ const POLICY_CONFIG = {
     booking: { tokens: 5, window: "1 m", failClosed: false },
     paymentVerify: { tokens: 10, window: "1 m", failClosed: false },
     general: { tokens: 30, window: "1 m", failClosed: false },
+    sensitiveAction: { tokens: 4, window: "1 m", failClosed: true }
 } as const satisfies Record<string, { tokens: number; window: Duration; failClosed: boolean }>;
 
 export type RateLimitAction = keyof typeof POLICY_CONFIG;
