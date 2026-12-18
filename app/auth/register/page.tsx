@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { sendOtp, verifyOtp } from "@/lib/actions/otp";
 import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { getClientIp } from "@/lib/utils/helperFunctions";
 
 /* OTP step states */
 type OtpStep = "idle" | "sent" | "verified";
@@ -280,6 +282,17 @@ export default function RegisterPage() {
     if (otpStep !== "verified") return;
     setLoading(true);
     setError(null);
+    const email = formdata.get("email") as string;
+    const ip = await getClientIp();
+    const rl = await checkRateLimit(
+      "auth",
+      `registerUser:email:${email}:ip:${ip}`,
+    );
+    if (!rl.allowed) {
+      setError(`Limit Reached, Try again after ${rl.retryAfterSeconds}s`);
+      setLoading(false);
+      return;
+    }
     const supabase = createClient();
     const { error } = await supabase.auth.signUp({
       email: formdata.get("email") as string,
