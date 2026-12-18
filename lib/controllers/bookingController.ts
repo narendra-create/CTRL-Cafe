@@ -11,7 +11,6 @@ import { BookingDetailsResponse, DeviceType, getBookingHistoryAdminData } from "
 import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
 import z from "zod";
-import { OngoingSessionItem } from "@/types/dashboardTypes";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -349,8 +348,9 @@ export const holdSeat = async (input: SeatHoldeInput): Promise<{
                 message: "One or more selected Stations do not exist"
             }
         };
+        const hasInactiveStations = dbRecords.some((s) => !s.isActive);
         const inactiveStations = dbRecords.filter((s) => !s.isActive);
-        if (inactiveStations.length > 0) {
+        if (hasInactiveStations) {
             return {
                 success: false,
                 message: `Stations Under Maintenance: ${inactiveStations.map((s) => s.frontendLabel).join(", ")}`
