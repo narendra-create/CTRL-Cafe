@@ -56,7 +56,9 @@ export async function POST(req: Request) {
                 eq(bookings.bookingStatus, "pending")
             ));
             // calling addPoints here
-            await addPoints(dbbooking.userId, dbbooking.id);
+            if (dbbooking.userId) {
+                await addPoints(dbbooking.userId, dbbooking.id);
+            }
         }
         // Handle Payment Failure
         if (event.event === "payment.failed") {
