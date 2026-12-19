@@ -63,6 +63,7 @@
 - [x] Change schema to take array of genre instead of one
 - [x] Fix id undefined type error in gamecard
 - [x] Rate Limit Controller function
+- [ ] Add protected folder pages on proxy so that unauthenticated users can't enter
 
 ## Importent on 09/11/2026
 
