@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/serverClient'
+import { getClientIp } from '@/lib/utils/helperFunctions'
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("auth", `OauthCallback:ip:${ip}`);
+    if (!rl.allowed) {
+        return NextResponse.redirect(`${origin}/auth/auth-code-error`)
+    }
     const code = searchParams.get('code')
     // if "next" is in param, use it as the redirect URL
     let next = searchParams.get('next') ?? '/'

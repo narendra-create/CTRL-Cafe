@@ -7,11 +7,11 @@ import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function sendOtp(email: string, name?: string): Promise<{ success: boolean; error?: string }> {
     //Checking if email is correct
-    const key = email.trim().toLowerCase();
-    if (!key || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
         return { success: false, error: "Invalid email address." };
     };
-    const rl = await checkRateLimit("otpSend", `sendOtp:email:${email}`);
+    const rl = await checkRateLimit("otpSend", `sendOtp:email:${normalizedEmail}`);
     if (!rl.allowed) {
         return {
             success: false,
@@ -23,7 +23,7 @@ export async function sendOtp(email: string, name?: string): Promise<{ success: 
     const otp = generateOTP();
 
     //Storing otp
-    const rediskey = getkey("otp", email);
+    const rediskey = getkey("otp", normalizedEmail);
     await redis.set(rediskey, otp, { ex: 600 });
 
     //Sending in email
@@ -59,7 +59,7 @@ export async function verifyOtp(otp: string, email: string): Promise<{ success: 
     const normalizedEmail = email.trim().toLowerCase();
     const rediskey = getkey("otp", normalizedEmail);
 
-    const rl = await checkRateLimit("otpVerify", `verifyOtp:email:${email}`);
+    const rl = await checkRateLimit("otpVerify", `verifyOtp:email:${normalizedEmail}`);
     if (!rl.allowed) {
         return {
             success: false,

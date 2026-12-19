@@ -83,8 +83,8 @@ export async function forgotPasswordAction(email: string): Promise<{
     const normalizedEmail = email.trim().toLowerCase();
     const ip = await getClientIp();
     const [ipRl, emailRl] = await Promise.all([
-        checkRateLimit("auth", `register: ip:${ip} `),
-        checkRateLimit("auth", `register: email:${normalizedEmail} `),
+        checkRateLimit("auth", `forgotPassword: ip:${ip} `),
+        checkRateLimit("auth", `forgotPassword: email:${normalizedEmail} `),
     ]);
     if (!ipRl.allowed || !emailRl.allowed) {
         const wait = Math.max(ipRl.retryAfterSeconds, emailRl.retryAfterSeconds);
@@ -177,4 +177,34 @@ export async function linkAccountServerAction(
     await supabase.auth.refreshSession();
     if (unlinkError) return { success: false, error: unlinkError.message };
     return { success: true };
+};
+
+export async function updatePasswordAction(newPassword: string): Promise<{
+    success: boolean;
+    error?: string;
+}> {
+    const supabase = await createClient();
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const userId = claimsData?.claims?.sub;
+    const userEmail = claimsData?.claims?.email;
+    const ip = await getClientIp();
+    const key = userId ?? userEmail;
+    const type = userId ? "userId" : userEmail ? "email" : "ip";
+    let scopeKey = `updatePasswordViaLink:${type}:${key ? key : ip}`;
+    if (userId) {
+        scopeKey = `updatePasswordViaLink:userId:${userId}:ip:${ip}`
+    };
+    const rl = await checkRateLimit("auth", scopeKey);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            error: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
+        }
+    }
+    const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+    });
+
+    if (error) return { success: false, error: error.message };
+    return { success: true }
 }

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { updatePasswordAction } from "@/lib/actions/authActions";
 
 export default function UpdatePasswordPage() {
   const [showNew, setShowNew] = useState(false);
@@ -66,12 +67,9 @@ export default function UpdatePasswordPage() {
     }
     setLoading(true);
     setError(null);
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
-    if (error) {
-      setError(error.message);
+    const res = await updatePasswordAction(newPassword);
+    if (!res.success) {
+      setError(res.error!);
     }
     setLoading(false);
     setDone(true);

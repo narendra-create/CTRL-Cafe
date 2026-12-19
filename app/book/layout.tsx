@@ -13,17 +13,6 @@ const layout = async ({ children }: { children: ReactNode }) => {
 
   async function handleCheckRedeemCode(code: string) {
     "use server";
-    const ip = await getClientIp();
-    const rl = await checkRateLimit(
-      "redeemCheck",
-      `checkRedeemCodeWrapper:ip:${ip}`,
-    );
-    if (!rl.allowed) {
-      return {
-        success: false,
-        message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`,
-      };
-    }
     return await checkRedeemCode(code);
   }
 

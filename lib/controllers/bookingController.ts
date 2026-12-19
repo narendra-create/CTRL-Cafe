@@ -830,7 +830,7 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
         //Authentication check
         const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
         if (authError) return authError;
-        const rl = await checkRateLimit("paymentVerify", `verifyPayment:user:${dbuser.userId}:bookingId:${parsedInput.bookingId}`);
+        const rl = await checkRateLimit("paymentVerify", `verifyPayment:userId:${dbuser.userId}`);
         if (!rl.allowed) {
             return {
                 success: false,

@@ -1,7 +1,5 @@
 "use client";
 import { forgotPasswordAction } from "@/lib/actions/authActions";
-import { createClient } from "@/lib/supabase/client";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
 import Link from "next/link";
 import { useState } from "react";
 
