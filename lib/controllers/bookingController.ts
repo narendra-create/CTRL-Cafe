@@ -1,18 +1,19 @@
 "use server";
 import { db } from "@/src/index";
-import { bookingItems, bookings, bookingStations, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
+import { bookingItems, bookings, bookingStations, bookingStatusEnum, devices, foodItems, gameStations, profiles, redeemCode } from "@/src/db/schema";
 import { eq, and, gte, lt, asc, desc, inArray, gt, ne, or, sql, lte, notInArray, count } from "drizzle-orm";
 import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { BookSeatInput, bookSeatSchema, getBookingDetailsInput, getBookingDetailsSchema, offlineBookingInput, offlineBookingSchema, SeatHoldeInput, seatHoldSchema, verifyPaymentSchema, VerifySignatureInput } from "@/lib/validations/bookingValidation";
 import { razorpay } from "@/lib/setup-files/razorpay.config";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils";
-import { formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/utils/tools";
+import { calculateDuration, formatToNormalDate, formatToNormalTime, rupeesToPaise } from "@/lib/utils/tools";
 import { BookingDetailsResponse, DeviceType, getBookingHistoryAdminData } from "@/types/bookingTypes";
 import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
 import z from "zod";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import { connection } from "next/server";
+import { UserDashboardBookingItem } from "@/types/dashboardTypes";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -1079,6 +1080,139 @@ export const deleteBooking = async (bookingId: string): Promise<{
     }
 };
 
+export const getActiveSession = async (): Promise<{ success: boolean; message?: string; data?: UserDashboardBookingItem; totalHoursPlayed?: number }> => {
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+    try {
+        const now = new Date();
+        const [fetchedData] = await db.select({
+            id: bookings.id,
+            startTime: bookings.startTime,
+            endTime: bookings.endTime,
+            playersCount: bookings.playersCount,
+            bookingStatus: bookings.bookingStatus,
+            bookedStations: sql<string[] | null>`
+            array_agg(${gameStations.stationLabel})
+            FILTER (WHERE ${gameStations.id} IS NOT NULL)`
+        }).from(bookings)
+            .innerJoin(bookingStations, eq(bookings.id, bookingStations.bookingId))
+            .leftJoin(gameStations, eq(bookingStations.gameStationId, gameStations.id))
+            .where(and(
+                eq(bookings.userId, dbuser.userId),
+                gt(bookings.endTime, now),
+                lte(bookings.startTime, now),
+                eq(bookings.bookingStatus, "confirmed")
+            ))
+            .groupBy(
+                bookings.id,
+                bookings.startTime,
+                bookings.endTime,
+                bookings.userId
+            )
+            .orderBy(asc(bookings.startTime)).limit(1);
+
+        if (!fetchedData) {
+            return {
+                success: false,
+                message: "No Ongoing Bookings found"
+            }
+        };
+        return {
+            success: true,
+            data: { ...fetchedData, bookedStations: fetchedData.bookedStations ?? [] },
+            totalHoursPlayed: calculateDuration(fetchedData.startTime, fetchedData.endTime) ?? 0
+        };
+    }
+    catch (err) {
+        console.error("[getActiveSession]: ", err)
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+};
+
+export const hoursPlayedCount = async (): Promise<{ success: boolean; message?: string; count?: number; totalSessions?: number }> => {
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+    try {
+        const [result] = await db.select({ totalSeconds: sql<number>`coalesce(sum(extract(epoch from (${bookings.endTime} - ${bookings.startTime}))), 0)`.mapWith(Number), totalSessions: count() })
+            .from(bookings).where(and(eq(bookings.userId, dbuser.userId), eq(bookings.bookingStatus, "completed")));
+
+        const hours = Math.round(((result?.totalSeconds ?? 0) / 3600) * 10) / 10;
+        return { success: true, count: hours, totalSessions: result.totalSessions ?? 0 }
+    }
+    catch (err) {
+        console.error("[hoursPlayedCount]: ", err);
+        return {
+            success: false,
+            message: "Something Went Wrong"
+        }
+    }
+}
+export const getUpcomingBookings = async (): Promise<{ success: boolean; message?: string; data?: UserDashboardBookingItem[]; totalHoursPlayed?: number }> => {
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+
+    try {
+        const now = new Date();
+        const next30Days = new Date(
+            now.getTime() + 30 * 24 * 60 * 60 * 1000
+        );
+        const foundBookings = await db.select({
+            id: bookings.id,
+            startTime: bookings.startTime,
+            endTime: bookings.endTime,
+            playersCount: bookings.playersCount,
+            bookingStatus: bookings.bookingStatus,
+            bookedStations: sql<string[] | null>`
+                array_agg(${gameStations.stationLabel})
+                FILTER (WHERE ${gameStations.id} IS NOT NULL)
+                `
+        })
+            .from(bookings)
+            .innerJoin(bookingStations, eq(bookings.id, bookingStations.bookingId))
+            .leftJoin(gameStations, eq(bookingStations.gameStationId, gameStations.id))
+            .where(and(
+                eq(bookings.bookingStatus, "confirmed"),
+                eq(bookings.userId, dbuser.userId),
+                gte(bookings.startTime, now),
+                lte(bookings.startTime, new Date(next30Days))
+            ))
+            .groupBy(
+                bookings.id,
+                bookings.startTime,
+                bookings.endTime,
+                bookings.userId
+            )
+            .orderBy(asc(bookings.startTime)).limit(30);
+        let totalHours = 0;
+        const responseObject: UserDashboardBookingItem[] = foundBookings.map((fb) => {
+            return { ...fb, bookedStations: fb.bookedStations ?? [] }
+        });
+        for (const booking of foundBookings) {
+            const hoursPlayed = calculateDuration(booking.startTime, booking.endTime);
+            if (hoursPlayed) {
+                totalHours += hoursPlayed
+            }
+        };
+
+        return {
+            success: true,
+            data: responseObject,
+            totalHoursPlayed: totalHours
+        }
+    }
+    catch (err) {
+        console.error("[getUpcomingBookings]: ", err);
+        return {
+            success: false,
+            message: "Something went wrong"
+        }
+    }
+};
+
+//Admins Only
 export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
     success: boolean;
     message?: string;
@@ -1330,7 +1464,6 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
     }
 };
 
-// Admin only
 export const getUpcomingBookingsAdmin = async (): Promise<{
     success: boolean;
     message?: string;
