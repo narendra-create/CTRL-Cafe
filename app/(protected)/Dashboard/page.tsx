@@ -4,12 +4,16 @@ import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard
 import { createClient } from "@/lib/supabase/serverClient";
 import {
   createWalkInBooking,
+  getActiveSession,
   getOngoingSessions,
+  getUpcomingBookings,
   getUpcomingBookingsAdmin,
+  hoursPlayedCount,
 } from "@/lib/controllers/bookingController";
 import { getDevices } from "@/lib/controllers/deviceController";
 import { AdminQuickLinkItem } from "@/types/dashboardTypes";
 import { checkRedeemCode } from "@/lib/actions/rewardActions";
+import { getProfileDetails } from "@/lib/controllers/profileController";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -81,7 +85,35 @@ export default async function DashboardPage() {
   }
 
   if (user.app_metadata && user.app_metadata.account_type === "user") {
-    return <UserDashboard />;
+    const [
+      upcomingBookingsRes,
+      ongoingSessionsRes,
+      profileDetailsRes,
+      totalHoursPlayedRes,
+    ] = await Promise.all([
+      getUpcomingBookings(),
+      getActiveSession(),
+      getProfileDetails(),
+      hoursPlayedCount(),
+    ]);
+    const totalSessions: number =
+      (upcomingBookingsRes.data?.length ?? 0) +
+      (ongoingSessionsRes.data ? 1 : 0) +
+      (totalHoursPlayedRes.totalSessions ?? 0);
+    const totalHoursPlayed: number = totalHoursPlayedRes.count ?? 0;
+
+    return (
+      <UserDashboard
+        goalPoints={65}
+        currentSession={ongoingSessionsRes.data}
+        upcomingBookings={upcomingBookingsRes.data}
+        totalHoursPlayed={totalHoursPlayed}
+        totalSessionsCount={totalSessions}
+        totalUpcomingCount={upcomingBookingsRes.data?.length ?? 0}
+        fullName={profileDetailsRes.data?.fullName}
+        rewardPoints={profileDetailsRes.data?.rewardPoints ?? 0}
+      />
+    );
   }
   redirect("/auth/register");
 }

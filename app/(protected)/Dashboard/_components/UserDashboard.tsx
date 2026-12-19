@@ -33,54 +33,17 @@ const PLACEHOLDER_CURRENT_SESSION: UserDashboardBookingItem = {
   bookedStations: ["PS5-1", "PC-2"],
 };
 
-/* -placeholder-value */
-const PLACEHOLDER_UPCOMING_BOOKINGS: UserDashboardBookingItem[] = [
-  {
-    id: "mock-upcoming-1",
-    startTime: new Date(Date.now() + 25 * 60 * 60 * 1000),
-    endTime: new Date(Date.now() + 27 * 60 * 60 * 1000),
-    playersCount: 3,
-    bookingStatus: "confirmed",
-    bookedStations: ["PS5-1", "PS5-2"],
-  },
-  {
-    id: "mock-upcoming-2",
-    startTime: new Date(Date.now() + 92 * 60 * 60 * 1000),
-    endTime: new Date(Date.now() + 94 * 60 * 60 * 1000),
-    playersCount: 3,
-    bookingStatus: "confirmed",
-    bookedStations: ["PC-4"],
-  },
-];
-
-/* -placeholder-value */
-const PLACEHOLDER_TOTAL_UPCOMING_COUNT = 4;
-
-/* -placeholder-value */
-const PLACEHOLDER_TOTAL_SESSIONS_COUNT = 18;
-
-/* -placeholder-value */
-const PLACEHOLDER_TOTAL_HOURS_PLAYED = 41;
-
 /* Section: Main Component */
 /* Function: UserDashboard */
 export default function UserDashboard({
-  /* -placeholder-value */
-  fullName = PLACEHOLDER_FULL_NAME,
-  /* -placeholder-value */
-  rewardPoints = PLACEHOLDER_REWARD_POINTS,
-  /* -placeholder-value */
-  goalPoints = PLACEHOLDER_GOAL_POINTS,
-  /* -placeholder-value */
-  currentSession = PLACEHOLDER_CURRENT_SESSION,
-  /* -placeholder-value */
-  upcomingBookings = PLACEHOLDER_UPCOMING_BOOKINGS,
-  /* -placeholder-value */
-  totalUpcomingCount = PLACEHOLDER_TOTAL_UPCOMING_COUNT,
-  /* -placeholder-value */
-  totalSessionsCount = PLACEHOLDER_TOTAL_SESSIONS_COUNT,
-  /* -placeholder-value */
-  totalHoursPlayed = PLACEHOLDER_TOTAL_HOURS_PLAYED,
+  fullName,
+  rewardPoints,
+  goalPoints,
+  currentSession,
+  upcomingBookings,
+  totalUpcomingCount,
+  totalSessionsCount,
+  totalHoursPlayed,
   bookHref = "/book",
   rewardsHref = "/Rewards",
   allBookingsHref = "/Bookings",
@@ -91,8 +54,8 @@ export default function UserDashboard({
     <main className="w-full flex-1 bg-background text-foreground scrollbar-none">
       <UserDashboardHeroBand
         fullName={fullName}
-        rewardPoints={rewardPoints}
-        goalPoints={goalPoints}
+        rewardPoints={rewardPoints ?? 0}
+        goalPoints={goalPoints ?? 65}
         bookHref={bookHref}
         rewardsHref={rewardsHref}
       />
@@ -108,8 +71,8 @@ export default function UserDashboard({
 
         <div className="lg:col-span-5">
           <ComingUpSection
-            upcomingBookings={upcomingBookings}
-            totalUpcomingCount={totalUpcomingCount}
+            upcomingBookings={upcomingBookings ?? []}
+            totalUpcomingCount={totalUpcomingCount ?? 0}
             allBookingsHref={allBookingsHref}
             ticketBaseHref={ticketBaseHref}
           />
@@ -121,8 +84,8 @@ export default function UserDashboard({
       </div>
 
       <BookingHistoryBand
-        totalSessionsCount={totalSessionsCount}
-        totalHoursPlayed={totalHoursPlayed}
+        totalSessionsCount={totalSessionsCount ?? 0}
+        totalHoursPlayed={totalHoursPlayed ?? 0}
         historyHref={historyHref}
       />
     </main>
