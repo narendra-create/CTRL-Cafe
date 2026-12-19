@@ -5,9 +5,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { sendOtp, verifyOtp } from "@/lib/actions/otp";
 import type { User } from "@supabase/supabase-js";
-import { redirect } from "next/navigation";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
-import { getClientIp } from "@/lib/utils/helperFunctions";
+import { registerAction } from "@/lib/actions/authActions";
+import { useRouter } from "next/router";
 
 /* OTP step states */
 type OtpStep = "idle" | "sent" | "verified";
@@ -30,6 +29,8 @@ export default function RegisterPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
+
+  const router = useRouter();
 
   /* Section: Auth Verification */
   const supabase = useMemo(() => createClient(), []);
@@ -283,30 +284,34 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
     const email = formdata.get("email") as string;
-    const ip = await getClientIp();
-    const rl = await checkRateLimit(
-      "auth",
-      `registerUser:email:${email}:ip:${ip}`,
-    );
-    if (!rl.allowed) {
-      setError(`Limit Reached, Try again after ${rl.retryAfterSeconds}s`);
+    const password = formdata.get("password") as string;
+    const name = formdata.get("name") as string;
+
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      setError("Please Provide valid email and password");
       setLoading(false);
       return;
     }
-    const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
-      email: formdata.get("email") as string,
-      password: formdata.get("password") as string,
-      options: { data: { name: formdata.get("name") as string } },
-    });
+    if (name && typeof name !== "string") {
+      setError("Name must be a text");
+      setLoading(false);
+      return;
+    }
 
-    if (error) {
-      setError(error.message);
+    const res = await registerAction({ email, name, password });
+
+    if (!res.success) {
+      setError(res.error!);
       setLoading(false);
       return;
     }
     setLoading(false);
-    redirect("/");
+    router.push("/");
   };
 
   /* OAuth Handlers */
