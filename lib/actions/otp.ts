@@ -56,7 +56,8 @@ export async function sendOtp(email: string, name?: string): Promise<{ success: 
 };
 
 export async function verifyOtp(otp: string, email: string): Promise<{ success: boolean; error?: string }> {
-    const rediskey = getkey("otp", email);
+    const normalizedEmail = email.trim().toLowerCase();
+    const rediskey = getkey("otp", normalizedEmail);
 
     const rl = await checkRateLimit("otpVerify", `verifyOtp:email:${email}`);
     if (!rl.allowed) {
@@ -75,5 +76,6 @@ export async function verifyOtp(otp: string, email: string): Promise<{ success: 
     };
 
     await redis.del(rediskey);
+    await redis.set(`otp-verified:${normalizedEmail}`, "1", { ex: 600 });
     return { success: true };
 }

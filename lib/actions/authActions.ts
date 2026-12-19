@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/serverClient";
 import { getClientIp } from "@/lib/utils/helperFunctions";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { redis } from "@/lib/setup-files/redis";
 
 async function getOrigin(): Promise<string> {
     const h = await headers();
@@ -43,14 +44,22 @@ export async function registerAction(input: { name: string, email: string, passw
     error?: string;
 }> {
     const normalizedEmail = input.email.trim().toLowerCase();
+    const verifiedKey = `otp-verified:${normalizedEmail}`;
+    const isVerified = await redis.get(verifiedKey);
+    if (!isVerified) {
+        return {
+            success: false,
+            error: "Please Verify your email with OTP first"
+        }
+    }
     const ip = await getClientIp();
     const [ipRl, emailRl] = await Promise.all([
-        checkRateLimit("auth", `register:ip:${ip}`),
-        checkRateLimit("auth", `register:email:${normalizedEmail}`),
+        checkRateLimit("auth", `register: ip:${ip} `),
+        checkRateLimit("auth", `register: email:${normalizedEmail} `),
     ]);
     if (!ipRl.allowed || !emailRl.allowed) {
         const wait = Math.max(ipRl.retryAfterSeconds, emailRl.retryAfterSeconds);
-        return { success: false, error: `Limit Reached, Try again after ${wait}s` };
+        return { success: false, error: `Limit Reached, Try again after ${wait} s` };
     };
 
     const supabase = await createClient();
@@ -61,6 +70,7 @@ export async function registerAction(input: { name: string, email: string, passw
     });
 
     if (error) return { success: false, error: error.message };
+    await redis.del(verifiedKey);
     return {
         success: true
     }
@@ -73,18 +83,18 @@ export async function forgotPasswordAction(email: string): Promise<{
     const normalizedEmail = email.trim().toLowerCase();
     const ip = await getClientIp();
     const [ipRl, emailRl] = await Promise.all([
-        checkRateLimit("auth", `register:ip:${ip}`),
-        checkRateLimit("auth", `register:email:${normalizedEmail}`),
+        checkRateLimit("auth", `register: ip:${ip} `),
+        checkRateLimit("auth", `register: email:${normalizedEmail} `),
     ]);
     if (!ipRl.allowed || !emailRl.allowed) {
         const wait = Math.max(ipRl.retryAfterSeconds, emailRl.retryAfterSeconds);
-        return { success: false, error: `Limit Reached, Try again after ${wait}s` };
+        return { success: false, error: `Limit Reached, Try again after ${wait} s` };
     };
 
     const origin = await getOrigin();
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${origin}/auth/callback?next=/auth/update-password`
+        redirectTo: `${origin} /auth/callback ? next = /auth/update - password`
     });
 
     if (error) return { success: false, error: error.message };
@@ -107,9 +117,9 @@ export async function changePasswordAction(currentPassword: string, newPassword:
         }
     };
 
-    const rl = await checkRateLimit("auth", `changePW:user:${userId}`);
+    const rl = await checkRateLimit("auth", `changePW: user:${userId} `);
     if (!rl.allowed) {
-        return { success: false, error: `Limit Reached, Try again after ${rl.retryAfterSeconds}s` }
+        return { success: false, error: `Limit Reached, Try again after ${rl.retryAfterSeconds} s` }
     };
 
     const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -143,15 +153,15 @@ export async function linkAccountServerAction(
     const { data: claimsData } = await supabase.auth.getClaims();
     const userId = claimsData?.claims?.sub;
     if (!userId) return { success: false, error: "Please log in first." };
-    const rl = await checkRateLimit("auth", `linkAccount:user:${userId}`);
+    const rl = await checkRateLimit("auth", `linkAccount: user:${userId} `);
     if (!rl.allowed) {
-        return { success: false, error: `Limit Reached, Try again after ${rl.retryAfterSeconds}s` };
+        return { success: false, error: `Limit Reached, Try again after ${rl.retryAfterSeconds} s` };
     }
     if (method === "connect") {
         const origin = await getOrigin();
         const { data, error } = await supabase.auth.linkIdentity({
             provider,
-            options: { redirectTo: `${origin}/auth/callback?next=/settings` },
+            options: { redirectTo: `${origin} /auth/callback ? next =/settings` },
         });
         if (error || !data?.url) {
             return { success: false, error: error?.message ?? "Unable to connect" };
