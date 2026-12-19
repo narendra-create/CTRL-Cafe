@@ -3,8 +3,6 @@ import BookingSidebar from "@/app/_custom-components/Booking-Sidebar";
 import { checkRedeemCode } from "@/lib/actions/rewardActions";
 import { getActiveBooking } from "@/lib/controllers/bookingController";
 import React, { ReactNode } from "react";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
-import { getClientIp } from "@/lib/utils/helperFunctions";
 
 const layout = async ({ children }: { children: ReactNode }) => {
   const result = await getActiveBooking();

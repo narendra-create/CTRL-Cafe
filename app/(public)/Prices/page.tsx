@@ -77,7 +77,7 @@ const Prices = async () => {
           </div>
           <p className="max-w-[44ch] text-lg text-muted-foreground lg:pb-3 lg:text-xl">
             Find your device and see what it costs. Book by the hour, or for the
-            full day where it's available.
+            full day where it&apos;s available.
           </p>
         </header>
 
@@ -147,7 +147,7 @@ const Prices = async () => {
               Play regularly? Save more with a Membership Plan.
             </h3>
             <p className="max-w-[52ch] text-base text-muted-foreground lg:text-lg">
-              Daily and monthly membership plans are coming soon so regular players won't have to pay hour by hour.
+              Daily and monthly membership plans are coming soon so regular players won&apos;t have to pay hour by hour.
             </p>
           </div>
           <Link

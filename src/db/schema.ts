@@ -15,7 +15,7 @@ import {
     primaryKey,
     unique
 } from "drizzle-orm/pg-core";
-import { authUsers, authUid, authenticatedRole } from "drizzle-orm/supabase";
+import { authUid, authenticatedRole } from "drizzle-orm/supabase";
 import { sql } from "drizzle-orm";
 
 export const genderEnum = pgEnum("gender", [

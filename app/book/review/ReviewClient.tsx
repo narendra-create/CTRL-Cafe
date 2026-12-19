@@ -18,7 +18,6 @@ import {
   QrCode,
   Building2,
   XCircle,
-  Monitor,
   Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -417,7 +416,7 @@ export function RewardsEarnedCard({ rewards }: { rewards: RewardsSummary }) {
           </div>
 
           <p className="text-[11px] text-muted-foreground pt-0.5">
-            You're just{" "}
+            You&apos;re just{" "}
             <span className="font-bold text-foreground">
               {rewards.pointsRemainingForFreeHour} more points
             </span>{" "}

@@ -28,7 +28,7 @@ export default async function ReviewPage({ searchParams }: Props) {
     return redirect("/book");
   }
   const result = await getCurrentPoints();
-  let currentPoints = result ?? 0;
+  const currentPoints = result ?? 0;
 
   async function handleCancelBooking(bookingId: string) {
     "use server";

@@ -232,7 +232,7 @@ export default function QrCodeScanner() {
             QR Scanner
           </h1>
           <p className="mt-1.5 text-sm md:text-lg text-muted-foreground">
-            Scan a customer's booking ticket to verify their session.
+            Scan a customer&apos;s booking ticket to verify their session.
           </p>
         </div>
 

@@ -6,7 +6,6 @@ import {
   storedFoodItemsKey,
   useBooking,
 } from "@/app/book/Book-page-contaxt";
-import { ARENAS } from "@/lib/static-data/Booking-data";
 import { rupeesToPaise, toIndiaDateTime, toMinutes } from "@/lib/utils/tools";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -149,7 +148,7 @@ export default function BookingSidebar({
       }
       setActiveBookingId(result.success && result.data ? result.data.id : null);
       router.push(`/book/snacks?bookingId=${result.data?.id ?? null}`);
-    } catch (err) {
+    } catch {
       seterror("Something Went wrong");
       setTimeout(() => {
         seterror(null);
@@ -355,7 +354,7 @@ export default function BookingSidebar({
         });
         razorpayClientForPayment.open();
       }
-    } catch (err) {
+    } catch {
       const msg = "Something went wrong while initiating payment.";
       seterror(msg);
       setTimeout(() => {
@@ -493,10 +492,6 @@ export default function BookingSidebar({
                   Number(device.hourlyRate) *
                   durationHours *
                   Number(device.players);
-                const discountedPrice = Math.max(
-                  0,
-                  DeviceTotalPrice - Number(redeemPoints),
-                );
 
                 return (
                   <li

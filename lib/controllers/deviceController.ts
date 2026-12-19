@@ -6,8 +6,7 @@ import { addStationToDeviceInput, addStationToDeviceSchema, deviceAddSchema, upd
 import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
-import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;

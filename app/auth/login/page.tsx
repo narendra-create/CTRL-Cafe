@@ -3,7 +3,6 @@ import AlreadyLoggedIn from "@/app/_custom-components/already-logged-in";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loginAction } from "@/lib/actions/authActions";

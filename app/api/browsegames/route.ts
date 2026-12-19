@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import type { RawgGamesResponse } from "@/types/rawgApiTypes";
-import { getClientIp, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function POST(req: NextRequest) {

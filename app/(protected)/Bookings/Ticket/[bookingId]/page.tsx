@@ -98,7 +98,7 @@ const TicketPage = ({ params }: Props) => {
           setBookingDetails(result.data);
           setIsLoading(false);
         }
-      } catch (err) {
+      } catch {
         toast.add({
           type: "error",
           description: "Something went wrong loading booking",
@@ -234,7 +234,7 @@ const TicketPage = ({ params }: Props) => {
         snackname: food.name,
         qty: food.qty,
       })) || [],
-      originalPrice: bookingDetails.totalAmount
+    originalPrice: bookingDetails.totalAmount,
   };
 
   return (

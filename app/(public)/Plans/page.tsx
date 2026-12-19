@@ -56,8 +56,8 @@ export default function PlansPage() {
           </h1>
 
           <p className="mt-8 max-w-2xl text-lg sm:text-xl text-muted-foreground leading-relaxed">
-            Buying hours one by one gets annoying when you're here every evening.
-            We're building flexible membership plans that actually make financial sense
+            Buying hours one by one gets annoying when you&apos;re here every evening.
+            We&apos;re building flexible membership plans that actually make financial sense
             for regulars. Until the tiers are locked in, our stations run on
             simple hourly booking.
           </p>
@@ -157,7 +157,7 @@ export default function PlansPage() {
               </h2>
 
               <p className="font-sans text-base text-muted-foreground leading-relaxed">
-                We're testing different formats with our regulars to see what feels right:
+                We&apos;re testing different formats with our regulars to see what feels right:
               </p>
 
               <div className="space-y-5 pt-2">
@@ -193,7 +193,7 @@ export default function PlansPage() {
             {/* Handwritten footer note */}
             <div className="pt-4 border-t border-dashed border-foreground/20">
               <p className={`${hand.className} text-xl sm:text-2xl text-muted-foreground leading-tight`}>
-                Got a plan idea you'd actually buy? Tell our crew at the counter.
+                Got a plan idea you&apos;d actually buy? Tell our crew at the counter.
               </p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function PlansPage() {
               Ready to jump into a game?
             </h2>
             <p className="mt-4 max-w-xl text-base sm:text-lg opacity-90 leading-relaxed">
-              Don't wait on future updates — jump on our high-FPS setups, arcade cabinets, or PS5 booths right now.
+              Don&apos;t wait on future updates — jump on our high-FPS setups, arcade cabinets, or PS5 booths right now.
             </p>
           </div>
           <Link

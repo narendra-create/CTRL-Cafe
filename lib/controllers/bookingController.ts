@@ -1410,7 +1410,7 @@ export const getOngoingSessions = async (): Promise<{
     }
 }> => {
     try {
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
+        const { error: authError } = await resolveAuthenticatedUser("admin");
         if (authError) {
             return {
                 success: false,

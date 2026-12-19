@@ -1,6 +1,6 @@
 import { db } from "@/src/index";
 import { bookings, profiles, redeemCode } from "@/src/db/schema";
-import { and, eq, gt, gte, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
 import { createClient } from "@/lib/supabase/serverClient";
 import { checkRateLimit } from "@/lib/utils/rate-limit";

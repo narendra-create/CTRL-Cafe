@@ -9,8 +9,6 @@ import {
 } from "@/lib/controllers/bookingController";
 import { getDevices } from "@/lib/controllers/deviceController";
 import { AdminQuickLinkItem } from "@/types/dashboardTypes";
-import { offlineBookingInput } from "@/lib/validations/bookingValidation";
-import { toast } from "@/components/ui/toast";
 import { checkRedeemCode } from "@/lib/actions/rewardActions";
 
 export default async function DashboardPage() {

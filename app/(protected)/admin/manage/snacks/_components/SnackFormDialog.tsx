@@ -8,7 +8,6 @@ import {
   IceCreamCone,
   ImagePlus,
   IndianRupee,
-  Sparkles,
   Upload,
   Users,
   UtensilsCrossed,

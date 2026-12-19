@@ -202,7 +202,7 @@ const ManageGames = () => {
             ? "Selected Games have successfully linked with Selected Devices"
             : "Selected Games have successfully unlinked from Selected Device",
       });
-    } catch (err) {
+    } catch {
       toast.add({
         type: "error",
         description: "Server Error",

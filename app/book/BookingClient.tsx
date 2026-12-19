@@ -254,7 +254,6 @@ export default function BookingClient({
   initialDevice,
   onAvailibilityCheck,
 }: BookingClientProps) {
-  const router = useRouter();
 
   const {
     selectedArena,
@@ -337,7 +336,7 @@ export default function BookingClient({
       }
 
       setDeviceList(result.data);
-    } catch (err) {
+    } catch {
       setDeviceFetchError("Could not connect to server. Please try again.");
     } finally {
       setIsLoadingDevices(false);
@@ -576,7 +575,6 @@ export default function BookingClient({
                       const selected = selectedDevices.find(
                         (selectedDevice) => selectedDevice.id === station.id,
                       );
-                      const isSelected = Boolean(selected);
                       const players = selected?.players ?? 0;
 
                       return (

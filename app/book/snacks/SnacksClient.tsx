@@ -1,10 +1,6 @@
 "use client";
 import FoodCard from "@/app/_custom-components/cards/FoodCard";
 import SnacksPageSkeleton from "@/app/_custom-components/skeletons/SnacksPageSkeleton";
-import React, { useEffect, useState } from "react";
-import { getFoodItems } from "@/lib/controllers/foodController";
-import { foodItems } from "@/src/db/schema";
-import mockFoodItems from "@/app/_mockdata";
 import { useBooking } from "@/app/book/Book-page-contaxt";
 
 const SnacksClient = () => {
@@ -28,7 +24,7 @@ const SnacksClient = () => {
         </h1>
         <p className="text-muted-foreground text-xs mx-2.5 md:mx-0 md:text-[15px] mt-2 max-w-[44em] leading-relaxed">
           Every good gaming session deserves good snacks. Pick your favourites,
-          adjust the quantities, and we'll add them to your booking.
+          adjust the quantities, and we&apos;ll add them to your booking.
         </p>
       </div>
       <div className="md:py-3 rounded-2xl md:px-3 md:border border-foreground/5 bg-foreground/1 md:mb-10">

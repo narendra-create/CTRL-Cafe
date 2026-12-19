@@ -118,14 +118,14 @@ export default function RewardsSection({
             <h2 className="mb-4 text-[clamp(2.1rem,5vw,3.4rem)] leading-[1.04] font-extrabold tracking-tight">
               Every 7 hours,
               <br />
-              one's{" "}
+              one&apos;s{" "}
               <mark className="inline-block -rotate-[1.5deg] rounded-lg bg-accent px-[.2em] text-accent-foreground">
                 on us
               </mark>
               .
             </h2>
             <p className="mb-7 max-w-[46ch] text-lg text-muted-foreground">
-              Book a seat and the points add up on their own. Stack enough, and we'll cover a whole hour of play.
+              Book a seat and the points add up on their own. Stack enough, and we&apos;ll cover a whole hour of play.
             </p>
 
             <ol className="mb-8 grid gap-[18px]">

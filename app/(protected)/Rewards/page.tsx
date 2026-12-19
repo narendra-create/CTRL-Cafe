@@ -4,7 +4,6 @@ import RewardsClient, {
 import { toast } from "@/components/ui/toast";
 import { getMyRedeemCodes, redeemPoints } from "@/lib/actions/rewardActions";
 import {
-  getCurrentPoints,
   getProfileDetails,
 } from "@/lib/controllers/profileController";
 import React from "react";

@@ -789,7 +789,7 @@ export default function SettingsClient({
                       Change password
                     </h2>
                     <p className="text-[13px] text-muted-foreground mb-6">
-                      Choose a strong password you don't use anywhere else.
+                      Choose a strong password you don&apos;t use anywhere else.
                     </p>
 
                     <form
@@ -1194,7 +1194,7 @@ export default function SettingsClient({
                 <div className="flex items-center gap-3">
                   <div className="size-2 rounded-full bg-muted-foreground/40 animate-pulse" />
                   <p className="text-[13px] text-muted-foreground font-[600]">
-                    We're working on it. Check back soon.
+                    We&apos;re working on it. Check back soon.
                   </p>
                 </div>
               </div>
@@ -1220,7 +1220,7 @@ export default function SettingsClient({
               Delete your account?
             </h3>
             <p className="text-[13px] text-muted-foreground mb-6">
-              You'll permanently lose your reward points and all booking
+              You&apos;ll permanently lose your reward points and all booking
               history. This cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
@@ -1248,7 +1248,7 @@ export default function SettingsClient({
 }
 
 /* Section: Icons */
-function ProfileIcon({ active }: { active: boolean }) {
+function ProfileIcon() {
   return (
     <svg
       width="16"
@@ -1275,7 +1275,7 @@ function ProfileIcon({ active }: { active: boolean }) {
   );
 }
 
-function AccountIcon({ active }: { active: boolean }) {
+function AccountIcon() {
   return (
     <svg
       width="16"
@@ -1295,7 +1295,7 @@ function AccountIcon({ active }: { active: boolean }) {
   );
 }
 
-function RewardsIcon({ active }: { active: boolean }) {
+function RewardsIcon() {
   return (
     <svg
       width="16"
@@ -1355,7 +1355,7 @@ function HistoryIcon({
   );
 }
 
-function MembershipIcon({ active }: { active: boolean }) {
+function MembershipIcon() {
   return (
     <svg
       width="16"
