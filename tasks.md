@@ -62,7 +62,7 @@
 - [x] save choosen games to database on submit
 - [x] Change schema to take array of genre instead of one
 - [x] Fix id undefined type error in gamecard
-- [ ] Rate Limit Controller functions
+- [x] Rate Limit Controller function
 
 ## Importent on 09/11/2026
 
@@ -171,6 +171,7 @@
 - [ ] Enable Manual linking by going into - Authentication > Providers
 - [ ] Update otp verification email template - privacy policy link and ctrl cafe logo
 - [ ] cron jobs for cleaning hold/pending status bookings and their bookingStation table rows
+- [ ]  Make a cron job for updating completed bookings statuses from confirmed to completed
 
 #### Version 2 update features
 
