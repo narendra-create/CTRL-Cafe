@@ -20,7 +20,7 @@
 - [x] Complete login and register page with supabase claims
 - [x] add safeparse in all controllers
 - [x] Check Seat hold controller for mistakes
-- [ ] add pagination where needed
+- [x] add pagination where needed
 - [x] make controller for unlinking/updating linked games
 - [x] controller for booking the holded seat
 - [x] Optimize the bookSeat() controller - remove some code from transection to make it light
