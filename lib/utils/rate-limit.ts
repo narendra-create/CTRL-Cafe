@@ -2,8 +2,6 @@ import "server-only";
 import { redis } from "@/lib/setup-files/redis";
 import { Ratelimit, type Duration } from "@upstash/ratelimit";
 
-const ephemeralCache = new Map<string, number>();
-
 const POLICY_CONFIG = {
     otpSend: { tokens: 3, window: "10 m", failClosed: true },
     otpVerify: { tokens: 5, window: "10 m", failClosed: true },
@@ -29,15 +27,36 @@ const limiters = Object.fromEntries(
     ])
 ) as Record<RateLimitAction, Ratelimit>;
 
-export async function checkRateLimit(action: RateLimitAction, scopeKey: string): Promise<{
-    allowed: any,
+type RateLimitResponse = {
+    allowed: boolean,
     retryAfterSeconds: number;
-    headers: any
-}> {
+    headers: Record<string, string>
+}
+
+function onLimiterFailure(action: RateLimitAction, failClosed: boolean, detail: unknown): RateLimitResponse {
+    console.error(`[RateLimit:${action}]`, detail);
+    if (failClosed) {
+        return {
+            allowed: false,
+            retryAfterSeconds: 60,
+            headers: { "Retry-After": "60" } satisfies Record<string, string>
+        };
+    };
+    return {
+        allowed: true,
+        retryAfterSeconds: 0,
+        headers: {} satisfies Record<string, string>
+    }
+}
+
+export async function checkRateLimit(action: RateLimitAction, scopeKey: string): Promise<RateLimitResponse> {
     const limiter = limiters[action];
     const { failClosed } = POLICY_CONFIG[action];
     try {
         const res = await limiter.limit(scopeKey);
+        if (res.reason === "timeout") {
+            return onLimiterFailure(action, failClosed, "Upstash Timeout")
+        };
         const retryAfterSeconds = Math.max(1, Math.ceil((res.reset - Date.now()) / 1000));
 
         return {
@@ -52,14 +71,6 @@ export async function checkRateLimit(action: RateLimitAction, scopeKey: string):
         };
     }
     catch (err) {
-        console.error(`[RateLimit:${action}]`, err);
-        if (failClosed) {
-            return {
-                allowed: false,
-                retryAfterSeconds: 60,
-                headers: { "Retry-After": "60" }
-            };
-        };
-        return { allowed: true, retryAfterSeconds: 0, headers: {} }
+        return onLimiterFailure(action, failClosed, err);
     }
 }
