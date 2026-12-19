@@ -150,7 +150,7 @@
 - [x] Make bookings page for admin (he sees all bookings and their timings for 30 days future)
 - [x] Make booking history page for admin where he sees past bookings and customer phone and name
 - [x] Fix bugs of new created functions in bookingController file
-- [ ] Rate limit in auth pages and other sensitive pages
+- [x] Rate limit in auth pages and other sensitive pages
 - [ ] Add redis cache and conflict prevention in book page
 
 ## Functions/APIs for rate Limiting
