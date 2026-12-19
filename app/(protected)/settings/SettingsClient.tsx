@@ -18,8 +18,10 @@ import {
 import { ArrowRight, Gamepad2, Loader2, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { deleteBooking } from "@/lib/controllers/bookingController";
-import { getClientIp } from "@/lib/utils/helperFunctions";
-import { checkRateLimit } from "@/lib/utils/rate-limit";
+import {
+  changePasswordAction,
+  linkAccountServerAction,
+} from "@/lib/actions/authActions";
 
 const GOAL = 65;
 
@@ -155,6 +157,13 @@ export default function SettingsClient({
     "idle" | "saving" | "saved" | "error"
   >("idle");
   const [pwError, setPwError] = useState<string | null>(null);
+  const [connectedProviders, setConnectedProviders] =
+    useState<string[]>(providers);
+  const [linkingProvider, setLinkingProvider] = useState<
+    "google" | "discord" | null
+  >(null);
+  const isGoogle = connectedProviders.includes("google");
+  const isDiscord = connectedProviders.includes("discord");
 
   /* Section: Rewards Math */
   const pts = userDetails.rewardPoints ?? 0;
@@ -312,45 +321,12 @@ export default function SettingsClient({
     }
     setPwStatus("saving");
     try {
-      const ip = await getClientIp();
-      const rl = await checkRateLimit(
-        "auth",
-        `signInWithPassword:email:${email}:ip:${ip}`,
-      );
-      if (!rl.allowed) {
-        setPwError(`Limit Reached, Try Again After ${rl.retryAfterSeconds}s`);
+      const res = await changePasswordAction(pwForm.current, pwForm.next);
+      if (!res.success) {
+        setPwError(res.error!);
         toast.add({
           type: "error",
-          description: "Limit Reached",
-        });
-        setPwStatus("error");
-        return;
-      }
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email,
-        password: pwForm.current,
-      });
-
-      if (signInError) {
-        setPwError("Current Password is Incorrect");
-        toast.add({
-          type: "error",
-          description: "Incorrect Password",
-        });
-        setPwStatus("error");
-        return;
-      }
-
-      const { error: updatePasswordError } = await supabase.auth.updateUser({
-        password: pwForm.next,
-      });
-
-      if (updatePasswordError) {
-        setPwError(updatePasswordError.message);
-        toast.add({
-          type: "error",
-          description: "Something Went wrong",
+          description: res.error!,
         });
         setPwStatus("error");
         return;
@@ -484,73 +460,28 @@ export default function SettingsClient({
     }
   }
 
-  async function LinkAccountAction(
+  async function HandleLinkAccount(
     provider: "google" | "discord",
     method: "connect" | "disconnect",
   ) {
+    setLinkingProvider(provider);
     try {
-      const ip = await getClientIp();
-      const rl = await checkRateLimit(
-        "auth",
-        `linkAccount:email:${email}:ip:${ip}`,
-      );
-      if (!rl.allowed) {
+      const res = await linkAccountServerAction(provider, method);
+      if (!res.success) {
         toast.add({
           type: "error",
-          title: "Limit Reached",
-          description: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`,
+          title: "Error",
+          description: res.error!,
         });
         return;
       }
-      const supabase = createClient();
       if (method === "connect") {
-        const { error: accountConnectError } = await supabase.auth.linkIdentity(
-          {
-            provider: provider,
-            options: {
-              redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
-            },
-          },
-        );
-        if (accountConnectError) {
-          toast.add({
-            type: "error",
-            title: "Unable to connect",
-            description: accountConnectError.message,
-          });
+        if (!res.url) {
+          toast.add({ type: "error", description: "Missing redirect URL." });
           return;
         }
-      } else {
-        const { error: IdentityError, data } =
-          await supabase.auth.getUserIdentities();
-        if (IdentityError) {
-          toast.add({
-            type: "error",
-            title: "Error",
-            description: "Could not fetch connected accounts.",
-          });
-          return;
-        }
-
-        const identity = data.identities.find((id) => id.provider === provider);
-        if (!identity) {
-          toast.add({
-            type: "error",
-            description: `No ${provider} account found to disconnect.`,
-          });
-          return;
-        }
-
-        const { error: disconnectAccountError } =
-          await supabase.auth.unlinkIdentity(identity);
-        if (disconnectAccountError) {
-          toast.add({
-            type: "error",
-            title: "Failed to disconnect",
-            description: disconnectAccountError.message,
-          });
-          return;
-        }
+        window.location.assign(res.url);
+        return;
       }
 
       if (method === "disconnect") {
@@ -558,8 +489,7 @@ export default function SettingsClient({
           type: "success",
           description: `${provider} has been Disconnected`,
         });
-        if (provider === "google") isGoogle = false;
-        if (provider === "discord") isDiscord = false;
+        setConnectedProviders((prev) => prev.filter((p) => p !== provider));
         return router.refresh();
       }
     } catch (err) {
@@ -569,11 +499,10 @@ export default function SettingsClient({
       });
       console.error(err, "Connection error");
       return;
+    } finally {
+      setLinkingProvider(null);
     }
   }
-
-  let isGoogle = providers.includes("google");
-  let isDiscord = providers.includes("discord");
   const hasPassword = !providers.length || providers.includes("email");
   const initials = getInitials(name || userDetails.fullName || email);
 
@@ -808,11 +737,12 @@ export default function SettingsClient({
                         type="button"
                         onClick={async () => {
                           if (isGoogle) {
-                            await LinkAccountAction("google", "disconnect");
+                            await HandleLinkAccount("google", "disconnect");
                           } else {
-                            await LinkAccountAction("google", "connect");
+                            await HandleLinkAccount("google", "connect");
                           }
                         }}
+                        disabled={linkingProvider !== null}
                         className="text-[12px] font-[700] px-3.5 py-1.5 rounded-[8px] border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-all cursor-pointer"
                       >
                         {isGoogle ? "Disconnect" : "Connect"}
@@ -837,11 +767,12 @@ export default function SettingsClient({
                         type="button"
                         onClick={async () => {
                           if (isDiscord) {
-                            await LinkAccountAction("discord", "disconnect");
+                            await HandleLinkAccount("discord", "disconnect");
                           } else {
-                            await LinkAccountAction("discord", "connect");
+                            await HandleLinkAccount("discord", "connect");
                           }
                         }}
+                        disabled={linkingProvider !== null}
                         className="text-[12px] font-[700] px-3.5 py-1.5 rounded-[8px] border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-all cursor-pointer"
                       >
                         {isDiscord ? "Disconnect" : "Connect"}

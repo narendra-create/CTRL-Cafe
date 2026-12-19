@@ -1,4 +1,5 @@
 "use client";
+import { forgotPasswordAction } from "@/lib/actions/authActions";
 import { createClient } from "@/lib/supabase/client";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import Link from "next/link";
@@ -14,20 +15,8 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     const email = formdata.get("email") as string;
-    const rl = await checkRateLimit("auth", `forgotPassword:email:${email}`);
-    if (!rl.allowed) {
-      setError(`Limit Reached, Try again after ${rl.retryAfterSeconds}s`);
-      setLoading(false);
-      return;
-    }
-    const supabase = createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      formdata.get("email") as string,
-      {
-        redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
-      },
-    );
-    if (error) setError(error.message);
+    const res = await forgotPasswordAction(email);
+    if (!res.success) setError(res.error!);
     setLoading(false);
     setSent(true);
   };

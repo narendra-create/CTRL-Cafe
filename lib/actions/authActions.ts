@@ -174,6 +174,7 @@ export async function linkAccountServerAction(
     const identity = data.identities.find((id) => id.provider === provider);
     if (!identity) return { success: false, error: `No ${provider} account found to disconnect.` };
     const { error: unlinkError } = await supabase.auth.unlinkIdentity(identity);
+    await supabase.auth.refreshSession();
     if (unlinkError) return { success: false, error: unlinkError.message };
     return { success: true };
 }
