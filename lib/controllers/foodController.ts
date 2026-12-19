@@ -4,8 +4,7 @@ import { addFoodInput, type addFoodType } from "@/lib/validations/foodValidation
 import { checkAccountType, isLoggedIn } from "@/lib/actions/authorizationCheck";
 import { foodItems } from "@/src/db/schema";
 import { eq, inArray, sql } from "drizzle-orm";
-import { createClient } from "@/lib/supabase/serverClient";
-import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { getSessionClaims, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { revalidatePath } from "next/cache";
 import { extractCloudinaryPublicId } from "@/lib/utils/imageFunctions";
 import { deleteImageFromCloudinary } from "@/lib/utils/cloudinaryServer";
@@ -58,10 +57,13 @@ export const addItem = async (input: addFoodType): Promise<{
 };
 
 export const getFoodItems = async (): Promise<Array<typeof foodItems.$inferSelect>> => {
+    const { data: claimsData } = await getSessionClaims();
+    const isAdmin = claimsData?.claims.app_metadata?.account_type === "admin";
+
     try {
-        const supabase = await createClient();
-        const claims = await supabase.auth.getClaims();
-        const foods = claims.data?.claims.app_metadata?.account_type === "admin" ? await db.select().from(foodItems) : await db.select().from(foodItems).where(eq(foodItems.isAvailable, true));
+        const foods = isAdmin
+            ? await db.select().from(foodItems)
+            : await db.select().from(foodItems).where(eq(foodItems.isAvailable, true));
         return foods;
     }
     catch (err) {
@@ -116,9 +118,10 @@ export const toggleSnackAvailability = async (id: string): Promise<{
     message?: string;
     currentAvailability?: boolean;
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const [findSnack] = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(eq(foodItems.id, id)).returning({ id: foodItems.id, isAvailable: foodItems.isAvailable });
         if (!findSnack) {
             return {
@@ -144,16 +147,16 @@ export const bulkToggleSnackAvailability = async (itemIds: string[]): Promise<{
     success: boolean;
     message?: string;
 }> => {
-    try {
-        if (!itemIds || itemIds.length < 1) {
-            return {
-                success: false,
-                message: "Please Select atleast one Item"
-            }
-        };
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
+    if (!itemIds || itemIds.length < 1) {
+        return {
+            success: false,
+            message: "Please Select atleast one Item"
+        }
+    };
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
 
+    try {
         const updateSnacks = await db.update(foodItems).set({ isAvailable: sql`NOT ${foodItems.isAvailable}` }).where(inArray(foodItems.id, itemIds)).returning({ id: foodItems.id });
         if (updateSnacks.length === 0) {
             return {

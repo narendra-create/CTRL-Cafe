@@ -88,13 +88,14 @@ export const unLinkGames = async (input: UnlinkGamesInput): Promise<{
     success: boolean;
     message?: string;
 }> => {
-    try {
-        const { error: zodError, data: parsedInput } = unLinkGamesSchema.safeParse(input);
-        if (zodError) return { success: false, message: zodError.message };
+    const { error: zodError, data: parsedInput } = unLinkGamesSchema.safeParse(input);
+    if (zodError) return { success: false, message: zodError.message };
 
-        //Authentication
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
+    //Authentication
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
+    try {
 
         //Finding device
         const [foundDevice] = await db.select({ id: devices.id }).from(devices).where(eq(devices.id, parsedInput.deviceId)).limit(1);

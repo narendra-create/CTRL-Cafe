@@ -12,6 +12,7 @@ import { addPoints } from "@/lib/actions/rewardActions";
 import { resendClient } from "@/lib/setup-files/resend-client";
 import z from "zod";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
+import { connection } from "next/server";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -56,10 +57,11 @@ export const getActiveBooking = async (): Promise<{
         status: string;
     } | null
 }> => {
+    //Authentication
+    const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
+    if (authError) return { success: false, data: null };
+
     try {
-        //Authentication
-        const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
-        if (authError) return { success: false, data: null };
 
         const now = new Date();
         const [activeBooking] = await db.select({
@@ -111,6 +113,7 @@ export const getFreeSeatsCount = async (): Promise<{
     message?: string;
     freeSeatsCount?: number | string;
 }> => {
+    await connection();
     try {
         const now = new Date();
         const [counts] = await db.select({
@@ -150,12 +153,13 @@ export const getFreeSeatsCount = async (): Promise<{
 }
 
 export const getBookingDetails = async (input: getBookingDetailsInput): Promise<BookingDetailsResponse> => {
-    try {
-        const { error: zoderror, data: parsedId } = getBookingDetailsSchema.safeParse(input);
-        if (zoderror) return { success: false, message: zoderror.message };
+    const { error: zoderror, data: parsedId } = getBookingDetailsSchema.safeParse(input);
+    if (zoderror) return { success: false, message: zoderror.message };
 
-        const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
-        if (authError) return authError;
+    const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+
+    try {
 
         const result = await db.select({
             id: bookings.id,
@@ -270,26 +274,27 @@ export const holdSeat = async (input: SeatHoldeInput): Promise<{
     message?: string;
     data?: typeof bookings.$inferSelect
 }> => {
-    try {
-        //Verify authentication
-        const { dbuser, error } = await resolveAuthenticatedUser("user");
-        if (error) return error;
-        const rl = await checkRateLimit("booking", `holdSeat:user:${dbuser.userId}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
-            }
-        };
-        //Parsing
-        const { error: zoderror, data: parsed } = seatHoldSchema.safeParse(input);
-        if (zoderror) { return { success: false, message: zoderror.message } };
-        if (parsed.gameStations.length === 0) {
-            return {
-                success: false,
-                message: "Choose Atleast one station to play"
-            }
+    //Verify authentication
+    const { dbuser, error } = await resolveAuthenticatedUser("user");
+    if (error) return error;
+    const rl = await checkRateLimit("booking", `holdSeat:user:${dbuser.userId}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
         }
+    };
+    //Parsing
+    const { error: zoderror, data: parsed } = seatHoldSchema.safeParse(input);
+    if (zoderror) { return { success: false, message: zoderror.message } };
+    if (parsed.gameStations.length === 0) {
+        return {
+            success: false,
+            message: "Choose Atleast one station to play"
+        }
+    }
+
+    try {
         //Input Checks
         const now = new Date();
         const convertedStartTime = new Date(parsed.startTime);
@@ -459,21 +464,22 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
         payableAmount: number;
     }
 }> => {
+    //Checking user
+    const { error: usererror, dbuser } = await resolveAuthenticatedUser("user");
+    if (usererror) return usererror;
+    //Checking Input
+    const { data: parsedinput, error: zodError } = bookSeatSchema.safeParse(input);
+    if (zodError) return { success: false, message: zodError.message };
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("booking", `bookSeat:userId:${dbuser.userId}:ip:${ip}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+        }
+    };
+
     try {
-        //Checking user
-        const { error: usererror, dbuser } = await resolveAuthenticatedUser("user");
-        if (usererror) return usererror;
-        //Checking Input
-        const { data: parsedinput, error: zodError } = bookSeatSchema.safeParse(input);
-        if (zodError) return { success: false, message: zodError.message };
-        const ip = await getClientIp();
-        const rl = await checkRateLimit("booking", `bookSeat:userId:${dbuser.userId}:ip:${ip}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
-            }
-        };
         //Check if seat held and belongs to current user
         const [booking] = await db.select().from(bookings).where(and(
             eq(bookings.id, parsedinput.bookingId),
@@ -695,24 +701,25 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
     success: boolean;
     message?: string;
 }> => {
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+    const rl = await checkRateLimit("booking", `cancelBooking:userId:${dbuser.userId}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
+        }
+    };
+    if (!inputBookingId) return { success: false, message: "Please Provide booking Id" };
+    const parsedbookingId = z.uuid().safeParse(inputBookingId);
+    if (!parsedbookingId.success) {
+        return {
+            success: false,
+            message: "Please Provide valid bookingid"
+        }
+    };
+
     try {
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
-        if (authError) return authError;
-        const rl = await checkRateLimit("booking", `cancelBooking:userId:${dbuser.userId}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached, Try again After ${rl.retryAfterSeconds}s`
-            }
-        };
-        if (!inputBookingId) return { success: false, message: "Please Provide booking Id" };
-        const parsedbookingId = z.uuid().safeParse(inputBookingId);
-        if (!parsedbookingId.success) {
-            return {
-                success: false,
-                message: "Please Provide valid bookingid"
-            }
-        };
 
         const bookingId = parsedbookingId.data;
         const [bookingFound] = await db.select().from(bookings).where(and(
@@ -823,20 +830,21 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
         rewardMessage?: string;
     }
 }> => {
-    try {
-        const { error: zoderror, data: parsedInput } = verifyPaymentSchema.safeParse(input);
-        if (zoderror) return { success: false, message: zoderror.message };
+    const { error: zoderror, data: parsedInput } = verifyPaymentSchema.safeParse(input);
+    if (zoderror) return { success: false, message: zoderror.message };
 
-        //Authentication check
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
-        if (authError) return authError;
-        const rl = await checkRateLimit("paymentVerify", `verifyPayment:userId:${dbuser.userId}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
-            }
-        };
+    //Authentication check
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+    const rl = await checkRateLimit("paymentVerify", `verifyPayment:userId:${dbuser.userId}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try again after ${rl.retryAfterSeconds}s`
+        }
+    };
+
+    try {
 
         //OwnerShip Check
         const [bookingresponse] = await db.select({
@@ -964,25 +972,26 @@ export const checkBooking = async (bookingId: string): Promise<{
     message?: string;
     isValid?: boolean;
 }> => {
-    try {
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
-        if (authError) return { success: false, message: authError.message, isValid: false };
-        const ip = await getClientIp();
-        const rl = await checkRateLimit("general", `checkBooking:admin:${dbuser.userId}:ip:${ip}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached,Try again after ${rl.retryAfterSeconds}s`
-            }
-        };
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
+    if (authError) return { success: false, message: authError.message, isValid: false };
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("general", `checkBooking:admin:${dbuser.userId}:ip:${ip}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached,Try again after ${rl.retryAfterSeconds}s`
+        }
+    };
 
-        if (bookingId.length <= 5) {
-            return {
-                success: false,
-                message: "Please put valid booking Id",
-                isValid: false
-            }
-        };
+    if (bookingId.length <= 5) {
+        return {
+            success: false,
+            message: "Please put valid booking Id",
+            isValid: false
+        }
+    };
+
+    try {
 
         const [bookingFound] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
         if (!bookingFound) {
@@ -1029,9 +1038,10 @@ export const deleteBooking = async (bookingId: string): Promise<{
     success: boolean;
     message?: string;
 }> => {
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
+    if (authError) return authError;
+
     try {
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("user");
-        if (authError) return authError;
 
         const [findBooking] = await db.select().from(bookings).where(and(
             eq(bookings.id, bookingId),
@@ -1074,25 +1084,26 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
     message?: string;
     booking?: typeof bookings.$inferSelect;
 }> => {
-    try {
-        //Validation
-        const { error: zodError, data: InputParsed } = offlineBookingSchema.safeParse(input);
-        if (zodError) {
-            return {
-                success: false,
-                message: zodError.message
-            }
-        };
-        if (InputParsed.gameStations.length === 0) {
-            return {
-                success: false,
-                message: "Choose Atleast one station to play"
-            }
+    //Validation
+    const { error: zodError, data: InputParsed } = offlineBookingSchema.safeParse(input);
+    if (zodError) {
+        return {
+            success: false,
+            message: zodError.message
         }
+    };
+    if (InputParsed.gameStations.length === 0) {
+        return {
+            success: false,
+            message: "Choose Atleast one station to play"
+        }
+    }
 
-        //Authentication
-        const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
+    //Authentication
+    const { error: authError, dbuser } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
+    try {
 
         //Time Checks
         const now = new Date();
@@ -1331,9 +1342,10 @@ export const getUpcomingBookingsAdmin = async (): Promise<{
         bookedStations: string[]
     }>
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const now = new Date();
         const next12Hours = now.getTime() + 12 * 60 * 60 * 1000;
         const foundBookings = await db.select({
@@ -1409,14 +1421,15 @@ export const getOngoingSessions = async (): Promise<{
         VR: onGoingSessionsResponseObject
     }
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) {
+        return {
+            success: false,
+            message: authError.message,
+        }
+    };
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) {
-            return {
-                success: false,
-                message: authError.message,
-            }
-        };
         const now = new Date();
 
         const fetchDevices = await db.select({
@@ -1484,9 +1497,10 @@ export const get20DaysUpcomingBookingsAdmin = async (): Promise<{
         bookedStations: string[]
     }>
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const now = new Date();
         const next20Days = new Date(
             now.getTime() + 20 * 24 * 60 * 60 * 1000
@@ -1556,9 +1570,10 @@ export const getBookingHistoryAdmin = async (pageInput: number): Promise<{
     nextPage?: number | string | null;
     hasNextPage?: boolean;
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const now = new Date();
         const rawPage = Number(pageInput ?? 1);
         const page = Number.isSafeInteger(rawPage) && rawPage >= 1 ? Math.min(rawPage, 50_000) : 1;

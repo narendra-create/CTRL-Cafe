@@ -1,17 +1,17 @@
 "use server";
-import { createClient } from "@/lib/supabase/serverClient";
-import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { getSessionClaims, resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { UpdateProfileInput, updateProfileSchema } from "@/lib/validations/profileValidation";
 import { profiles } from "@/src/db/schema";
 import { db } from "@/src/index";
 import { eq } from "drizzle-orm";
 
 export const getCurrentPoints = async (): Promise<number | null> => {
-    try {
-        const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
-        if (authError) return null;
+    const { dbuser, error: authError } = await resolveAuthenticatedUser("user");
+    if (authError) return null;
 
+    try {
         const [user] = await db.select({ points: profiles.rewardPoints }).from(profiles).where(eq(profiles.id, dbuser.userId));
+        if (!user) return null;
 
         return Number(user.points);
     }
@@ -28,17 +28,16 @@ export const getProfileDetails = async (): Promise<{
     email?: string;
     providers?: string[];
 }> => {
-    try {
-        const supabase = await createClient();
-        const user = await supabase.auth.getClaims();
-        if (!user.data) {
-            return {
-                success: false,
-                message: "Unauthenticated"
-            }
-        };
+    const { data: userData, error: claimsError } = await getSessionClaims();
+    if (claimsError || !userData?.claims) {
+        return {
+            success: false,
+            message: "Unauthenticated"
+        }
+    };
 
-        const [userdetails] = await db.select().from(profiles).where(eq(profiles.id, user.data.claims.sub)).limit(1);
+    try {
+        const [userdetails] = await db.select().from(profiles).where(eq(profiles.id, userData.claims.sub)).limit(1);
 
         if (!userdetails) {
             return {
@@ -50,8 +49,8 @@ export const getProfileDetails = async (): Promise<{
         return {
             success: true,
             data: userdetails,
-            email: user.data.claims.email,
-            providers: user.data.claims.app_metadata?.providers
+            email: userData.claims.email,
+            providers: userData.claims.app_metadata?.providers
         }
     }
     catch (err) {
@@ -68,29 +67,28 @@ export const updateProfile = async (input: UpdateProfileInput): Promise<{
     message?: string;
     data?: typeof profiles.$inferSelect
 }> => {
+    const { data: claimsData } = await getSessionClaims();
+    if (!claimsData?.claims?.sub) {
+        return { success: false, message: "Unauthorized" };
+    };
+
+    const userId = claimsData.claims.sub;
+    const { error: zodError, data, success: zodsuccess } = updateProfileSchema.safeParse(input);
+    if (!zodsuccess) {
+        return {
+            success: false,
+            message: zodError.message
+        }
+    };
+
     try {
-        const supabase = await createClient();
-        const { data: claimsData } = await supabase.auth.getClaims();
-        if (!claimsData?.claims?.sub) {
-            return { success: false, message: "Unauthorized" };
-        };
-
-        const userId = claimsData.claims.sub;
-        const { error: zodError, data, success: zodsuccess } = updateProfileSchema.safeParse(input);
-        if (!zodsuccess) {
-            return {
-                success: false,
-                message: zodError.message
-            }
-        };
-
         const [updatedProfile] = await db.update(profiles).set({
             avatarUrl: data.avatarUrl,
             dateOfBirth: data.dateOfBirth && data.dateOfBirth.trim() !== "" ? data.dateOfBirth : null,
             fullName: data.fullName,
             phone: data.phone,
             gender: data.gender,
-        }).where(eq(profiles.id, userId!)).returning();
+        }).where(eq(profiles.id, userId)).returning();
 
         return {
             success: true,
@@ -110,16 +108,16 @@ export const deleteProfile = async (): Promise<{
     success: boolean;
     message?: string;
 }> => {
+    const { data: claimsData } = await getSessionClaims();
+    if (!claimsData?.claims?.sub) {
+        return {
+            success: false,
+            message: "Please Log in first"
+        }
+    };
+
     try {
-        const supabase = await createClient();
-        const claims = await supabase.auth.getClaims();
-        if (!claims.data) {
-            return {
-                success: false,
-                message: "Please Log in first"
-            }
-        };
-        const [findUserInDB] = await db.select({ deletedAt: profiles.deletedAt, id: profiles.id }).from(profiles).where(eq(profiles.id, claims.data.claims.sub));
+        const [findUserInDB] = await db.select({ deletedAt: profiles.deletedAt, id: profiles.id }).from(profiles).where(eq(profiles.id, claimsData.claims.sub));
         if (!findUserInDB) {
             return {
                 success: false,

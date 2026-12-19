@@ -2,9 +2,8 @@ import { db } from "@/src/index";
 import { bookings, profiles, redeemCode } from "@/src/db/schema";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { generateRedeemCode } from "@/lib/utils/tools";
-import { createClient } from "@/lib/supabase/serverClient";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
-import { getClientIp } from "@/lib/utils/helperFunctions";
+import { getClientIp, getSessionClaims } from "@/lib/utils/helperFunctions";
 
 //Helping Functions
 export const addPoints = async (userId: string, bookingId: string): Promise<{
@@ -112,17 +111,16 @@ export const getMyRedeemCodes = async (): Promise<{
     message?: string;
     codes?: Array<typeof redeemCode.$inferSelect>
 }> => {
-    try {
-        const supabase = await createClient();
-        const claims = await supabase.auth.getClaims();
-        if (!claims.data) {
-            return {
-                success: false,
-                message: "Please Log In first"
-            }
-        };
+    const { data: claimsData } = await getSessionClaims();
+    if (!claimsData?.claims) {
+        return {
+            success: false,
+            message: "Please Log In first"
+        }
+    };
 
-        const [user] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, claims.data.claims.sub)).limit(1);
+    try {
+        const [user] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, claimsData.claims.sub)).limit(1);
         if (!user) {
             return {
                 success: false,
@@ -139,7 +137,7 @@ export const getMyRedeemCodes = async (): Promise<{
     catch (err) {
         console.error("[getMyRedeemCodes]: ", err);
         return {
-            success: true,
+            success: false,
             message: "Something Went Wrong"
         }
     }
@@ -150,23 +148,23 @@ export const checkRedeemCode = async (code: string): Promise<{
     message?: string;
     currentPoints?: number | string;
 }> => {
-    try {
-        const ip = await getClientIp();
-        const rl = await checkRateLimit("redeemCheck", `checkRedeemCode:ip:${ip}`);
-        if (!rl.allowed) {
-            return {
-                success: false,
-                message: `Limit Reached, Try after ${rl.retryAfterSeconds}s`
-            }
-        };
-        const inputCode = code.trim().toUpperCase();
-        if (!inputCode) {
-            return {
-                success: false,
-                message: "Please Enter a valid code"
-            }
-        };
+    const ip = await getClientIp();
+    const rl = await checkRateLimit("redeemCheck", `checkRedeemCode:ip:${ip}`);
+    if (!rl.allowed) {
+        return {
+            success: false,
+            message: `Limit Reached, Try after ${rl.retryAfterSeconds}s`
+        }
+    };
+    const inputCode = code.trim().toUpperCase();
+    if (!inputCode) {
+        return {
+            success: false,
+            message: "Please Enter a valid code"
+        }
+    };
 
+    try {
         const now = new Date();
         const [codeFound] = await db.select().from(redeemCode).where(and(
             eq(redeemCode.code, inputCode),

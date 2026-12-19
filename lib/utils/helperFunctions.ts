@@ -7,22 +7,36 @@ import { AccountType } from "@/types/helperTypes";
 import { headers } from "next/headers";
 import { isIP } from "node:net";
 
-export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
+/**
+ * Reads Supabase JWT claims from the incoming Next.js request cookies.
+ * Kept free of try/catch so Next.js DYNAMIC_SERVER_USAGE signals propagate cleanly.
+ */
+export async function getSessionClaims() {
     const supabase = await createClient();
-    const { data: user, error } = await supabase.auth.getClaims();
+    return supabase.auth.getClaims();
+}
+
+export const resolveAuthenticatedUser = async (allowedRole: AccountType) => {
+    const { data: user, error } = await getSessionClaims();
 
     if (error) return { error: { success: false, message: error.message } };
     if (!user) return { error: { success: false, message: "Please log in first" } };
 
-    const [dbuser] = await db
-        .select({ userId: profiles.id, accountType: profiles.accountType })
-        .from(profiles)
-        .where(eq(profiles.id, user.claims.sub));
+    try {
+        const [dbuser] = await db
+            .select({ userId: profiles.id, accountType: profiles.accountType })
+            .from(profiles)
+            .where(eq(profiles.id, user.claims.sub));
 
-    if (!dbuser) return { error: { success: false, message: "User account not found" } };
-    if (dbuser.accountType !== allowedRole) return { error: { success: false, message: `This is a ${allowedRole.toLowerCase()}-only operation` } };
+        if (!dbuser) return { error: { success: false, message: "User account not found" } };
+        if (dbuser.accountType !== allowedRole) return { error: { success: false, message: `This is a ${allowedRole.toLowerCase()}-only operation` } };
 
-    return { dbuser };
+        return { dbuser };
+    }
+    catch (err) {
+        console.error("[resolveAuthenticatedUser]: ", err);
+        return { error: { success: false, message: "Unable to verify user account" } };
+    }
 };
 
 function normalizeIp(raw: string | null | undefined): string | null {

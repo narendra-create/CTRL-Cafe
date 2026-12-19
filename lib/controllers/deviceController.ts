@@ -7,6 +7,7 @@ import { and, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
+import { connection } from "next/server";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;
@@ -189,6 +190,7 @@ export const getDevices = async (input?: getDeviceInputType): Promise<{
     message?: string;
     data?: DeviceWithStations[]
 }> => {
+    await connection();
     try {
         // const ip = await getClientIp();
         // const rl = await checkRateLimit("general", `getDevices:ip:${ip}`);
@@ -253,16 +255,17 @@ export const addStationToDevice = async (input: addStationToDeviceInput): Promis
     success: boolean;
     message?: string;
 }> => {
+    const { error: zodError, data: zodParsedInput } = addStationToDeviceSchema.safeParse(input);
+    if (zodError) {
+        return {
+            success: false,
+            message: "Invalid Input"
+        }
+    };
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: zodError, data: zodParsedInput } = addStationToDeviceSchema.safeParse(input);
-        if (zodError) {
-            return {
-                success: false,
-                message: "Invalid Input"
-            }
-        };
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const isInMaintainance = zodParsedInput.maintainance ? zodParsedInput.maintainance : false;
         let stationLabel: string;
         let frontendLabel: string;
@@ -312,15 +315,16 @@ export const deleteStation = async (stationId: string): Promise<{
     success: boolean;
     message?: string;
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+    if (!stationId || stationId.length < 5) {
+        return {
+            success: false,
+            message: "Provide a valid Station id"
+        }
+    };
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
-        if (!stationId || stationId.length < 5) {
-            return {
-                success: false,
-                message: "Provide a valid Station id"
-            }
-        };
         const [deleteStation] = await db.delete(gameStations).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id });
         if (!deleteStation?.id) {
             return {
@@ -347,9 +351,10 @@ export const toggleStationMaintainance = async (stationId: string): Promise<{
     message?: string;
     currentlyInMaintainance?: boolean;
 }> => {
+    const { error: authError } = await resolveAuthenticatedUser("admin");
+    if (authError) return authError;
+
     try {
-        const { error: authError } = await resolveAuthenticatedUser("admin");
-        if (authError) return authError;
         const [updatedStation] = await db.update(gameStations).set({ isActive: sql`NOT ${gameStations.isActive}` }).where(eq(gameStations.id, stationId)).returning({ id: gameStations.id, isCurrentlyActive: gameStations.isActive });
         if (!updatedStation?.id) {
             return {
