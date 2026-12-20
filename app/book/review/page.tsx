@@ -9,6 +9,7 @@ import {
   storedDevicesKey,
   storedFoodItemsKey,
 } from "@/app/book/Book-page-contaxt";
+import { requireAuth } from "@/lib/utils/helperFunctions";
 
 export const metadata: Metadata = {
   title: "Review Your Booking | CTRL-CAFE",
@@ -23,6 +24,8 @@ type Props = {
 };
 
 export default async function ReviewPage({ searchParams }: Props) {
+  // --protected-check
+  await requireAuth();
   const { bookingId } = await searchParams;
   if (!bookingId) {
     return redirect("/book");

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import AdminDashboard from "@/app/(protected)/Dashboard/_components/AdminDashboard";
 import UserDashboard from "@/app/(protected)/Dashboard/_components/UserDashboard";
-import { createClient } from "@/lib/supabase/serverClient";
+import { requireAuth } from "@/lib/utils/helperFunctions";
 import {
   createWalkInBooking,
   getActiveSession,
@@ -16,12 +16,8 @@ import { checkRedeemCode } from "@/lib/actions/rewardActions";
 import { getProfileDetails } from "@/lib/controllers/profileController";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const claims = await supabase.auth.getClaims();
-  if (!claims.data) {
-    return redirect("/auth/login");
-  }
-  const user = claims.data.claims;
+  // --protected-check
+  const user = await requireAuth();
 
   if (!user.app_metadata) {
     return <div>Please Log in again or contact admin</div>;

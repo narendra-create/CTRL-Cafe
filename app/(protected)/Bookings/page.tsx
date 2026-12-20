@@ -6,17 +6,14 @@ import {
   getBookingHistoryAdmin,
   getCurrentBookings,
 } from "@/lib/controllers/bookingController";
-import { createClient } from "@/lib/supabase/serverClient";
+import { requireAuth } from "@/lib/utils/helperFunctions";
 import { redirect } from "next/navigation";
 import React from "react";
 
 const Bookings = async () => {
-  const supabase = await createClient();
-  const claims = await supabase.auth.getClaims();
-  if (!claims.data?.claims) {
-    redirect("/auth/login");
-  }
-  const accountType = claims.data?.claims?.app_metadata?.account_type;
+  // --protected-check
+  const claims = await requireAuth();
+  const accountType = claims.app_metadata?.account_type;
   const CurrentResult =
     accountType === "admin"
       ? await get20DaysUpcomingBookingsAdmin()

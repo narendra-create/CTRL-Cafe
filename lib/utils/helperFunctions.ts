@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm";
 import { AccountType } from "@/types/helperTypes";
 import { headers } from "next/headers";
 import { isIP } from "node:net";
+import { cache } from "react";
+import { redirect } from "next/navigation";
 
 /**
  * Reads Supabase JWT claims from the incoming Next.js request cookies.
@@ -71,4 +73,34 @@ export async function getClientIp(reqHeaders?: Headers): Promise<string | null> 
         if (validIp) return validIp;
     };
     return process.env.NODE_ENV === "development" ? "127.0.0.1" : null;
-}
+};
+
+export function getSafeNextUrl(rawNext?: string | string[]): string {
+    const value = Array.isArray(rawNext) ? rawNext[0] : rawNext;
+    if (!value) return "/";
+    if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+        return "/";
+    }
+    return value;
+};
+
+export const requireAuth = cache(async () => {
+    const { data, error } = await getSessionClaims();
+    if (error || !data?.claims) {
+        redirect("/auth/login");
+    }
+    return data.claims;
+});
+
+export const requireAdmin = cache(async () => {
+    const claims = await requireAuth();
+    const [dbuser] = await db
+        .select({ userId: profiles.id, accountType: profiles.accountType })
+        .from(profiles)
+        .where(eq(profiles.id, claims.sub));
+    if (!dbuser || dbuser.accountType !== "admin") {
+        redirect("/Dashboard");
+    }
+    return claims;
+});
+

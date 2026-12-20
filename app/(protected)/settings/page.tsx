@@ -1,11 +1,14 @@
 import { Suspense } from "react";
 import { getBookingHistory } from "@/lib/controllers/bookingController";
 import { getProfileDetails } from "@/lib/controllers/profileController";
+import { requireAuth } from "@/lib/utils/helperFunctions";
 import SettingsClient from "./SettingsClient";
 import UnauthenticatedView from "./UnauthenticatedView";
 
 /* Section: Settings Page Server Component */
 export default async function SettingsPage() {
+  // --protected-check
+  await requireAuth();
   const profileResult = await getProfileDetails();
 
   if (!profileResult.success || !profileResult.data) {

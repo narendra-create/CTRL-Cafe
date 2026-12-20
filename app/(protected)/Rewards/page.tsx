@@ -6,9 +6,12 @@ import { getMyRedeemCodes, redeemPoints } from "@/lib/actions/rewardActions";
 import {
   getProfileDetails,
 } from "@/lib/controllers/profileController";
+import { requireAuth } from "@/lib/utils/helperFunctions";
 import React from "react";
 
 const Rewards = async () => {
+  // --protected-check
+  await requireAuth();
   const [result, user] = await Promise.all([
     getMyRedeemCodes(),
     getProfileDetails(),

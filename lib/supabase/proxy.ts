@@ -41,19 +41,27 @@ export async function updateSession(request: NextRequest) {
     const { data } = await supabase.auth.getClaims()
 
     const user = data?.claims;
-    const isProtected =
-        // request.nextUrl.pathname.startsWith('/admin') ||
-        request.nextUrl.pathname.startsWith('/Dashboard') ||
-        request.nextUrl.pathname.startsWith('/profile') ||
-        request.nextUrl.pathname.startsWith('/settings') ||
-        request.nextUrl.pathname.startsWith('/book/snacks') ||
-        request.nextUrl.pathname.startsWith('/book/review')
+    const protectedPrefixes = [
+        '/Dashboard',
+        '/settings',
+        '/book/snacks',
+        '/book/review',
+        '/admin',
+        '/Bookings',
+        '/Rewards'
+    ]
+    const pathname = request.nextUrl.pathname;
+
+    const isProtected = protectedPrefixes.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
 
     if (
         !user && isProtected) {
         // no user, potentially respond by redirecting the user to the login page
         const url = request.nextUrl.clone()
         url.pathname = '/auth/login'
+        url.searchParams.set("next", pathname);
         return NextResponse.redirect(url)
     }
 

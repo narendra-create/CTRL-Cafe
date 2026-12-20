@@ -22,6 +22,7 @@ import {
   updateDevice,
 } from "@/lib/controllers/deviceController";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/utils/helperFunctions";
 
 export const metadata: Metadata = {
   title: "Manage Devices · CTRL-CAFE",
@@ -30,6 +31,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ManageDevicesPage() {
+  // --protected-check
+  await requireAdmin();
   const result = await getDevices();
   const devicesData = result.success ? result.data! : [];
 
