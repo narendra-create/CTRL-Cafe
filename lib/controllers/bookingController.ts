@@ -402,29 +402,85 @@ export const holdSeat = async (input: SeatHoldeInput): Promise<{
         };
 
         const holdExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
-        //Run cleanup & Insert new booking with hold
-        const newBooking = await db.transaction(async (tx) => {
-            const [insertedData] = await tx.insert(bookings).values({
-                userId: dbuser.userId,
-                endTime: convertedEndTime,
-                startTime: convertedStartTime,
-                totalAmount: totalCalculatedAmount.toFixed(2),
-                bookingStatus: "hold",
-                holdExpiresAt: holdExpiresAt,
-                playersCount: totalPlayers
-            }).returning();
 
-            const stationRows: Array<typeof bookingStations.$inferInsert> = parsed.gameStations.map((station) => ({
-                bookingId: insertedData.id,
-                gameStationId: station.stationId,
-                startTime: convertedStartTime,
-                endTime: convertedEndTime,
-                playersCount: station.playersCount
-            }));
-            await tx.insert(bookingStations).values(stationRows);
+        const insertHoldTx = () =>
+            db.transaction(async (tx) => {
+                const [insertedData] = await tx
+                    .insert(bookings)
+                    .values({
+                        userId: dbuser.userId,
+                        endTime: convertedEndTime,
+                        startTime: convertedStartTime,
+                        totalAmount: totalCalculatedAmount.toFixed(2),
+                        bookingStatus: "hold",
+                        holdExpiresAt,
+                        playersCount: totalPlayers,
+                    })
+                    .returning();
 
-            return insertedData;
-        });
+                const stationRows: Array<typeof bookingStations.$inferInsert> =
+                    parsed.gameStations.map((station) => ({
+                        bookingId: insertedData.id,
+                        gameStationId: station.stationId,
+                        startTime: convertedStartTime,
+                        endTime: convertedEndTime,
+                        playersCount: station.playersCount,
+                    }));
+                await tx.insert(bookingStations).values(stationRows);
+
+                return insertedData;
+            });
+
+        let newBooking;
+        try {
+            // Fast path: 0 extra DB calls
+            newBooking = await insertHoldTx();
+        } catch (txErr: unknown) {
+            const errObj = txErr as { code?: string; cause?: { code?: string } };
+            if ((errObj?.code ?? errObj?.cause?.code) !== "23P01") {
+                throw txErr;
+            }
+
+            // Slow path (only on 23P01): clear overlapping expired holds, then retry once
+            const retryNow = new Date();
+            const expiredHoldRows = await db
+                .select({ bookingId: bookings.id })
+                .from(bookings)
+                .innerJoin(bookingStations, eq(bookingStations.bookingId, bookings.id))
+                .where(
+                    and(
+                        eq(bookings.bookingStatus, "hold"),
+                        lte(bookings.holdExpiresAt, retryNow),
+                        inArray(bookingStations.gameStationId, requestedStationIds),
+                        lt(bookingStations.startTime, convertedEndTime),
+                        gt(bookingStations.endTime, convertedStartTime)
+                    )
+                );
+
+            const expiredIds = [...new Set(expiredHoldRows.map((r) => r.bookingId))];
+            if (expiredIds.length === 0) {
+                throw txErr; // Real active-booking collision -> outer catch returns 23P01 message
+            }
+
+            // Re-check status/expiry on DELETE so we never delete a hold that just turned pending/confirmed
+            const deleted = await db
+                .delete(bookings)
+                .where(
+                    and(
+                        inArray(bookings.id, expiredIds),
+                        eq(bookings.bookingStatus, "hold"),
+                        lte(bookings.holdExpiresAt, retryNow)
+                    )
+                )
+                .returning({ id: bookings.id });
+
+            if (deleted.length === 0) {
+                throw txErr;
+            }
+
+            // Retry once; if another user wins the race, outer catch handles the second 23P01
+            newBooking = await insertHoldTx();
+        }
 
         return {
             success: true,
