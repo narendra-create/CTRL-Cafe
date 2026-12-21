@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
     ],
   },
   allowedDevOrigins,
-  output: "standalone"
+  // output: "standalone"
 };
 
 export default nextConfig;
