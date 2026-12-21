@@ -1,0 +1,44 @@
+# Deps and build outputs
+
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Version control things
+
+.git
+.gitignore
+.vercel
+AGENTS.md
+CLAUDE.md
+README.md
+tasks.md
+
+# Environment variables
+
+.env*
+**/.env
+*.pem
+
+# Supabase local development secrets or deps
+
+secrets
+supabase/.branches
+supabase/.temp
+
+# Docker files and ignore files
+
+Dockerfile
+.dockerignore
+docker-compose*.yml
+compose*.yaml
+
+# Logs and OS artifacts
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
