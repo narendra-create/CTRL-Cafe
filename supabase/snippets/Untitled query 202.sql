@@ -1,1 +1,0 @@
-select * from cron.job_run_details
