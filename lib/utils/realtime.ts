@@ -21,7 +21,7 @@ export async function broadCastSeatChange(payload: SeatChangePayload): Promise<v
     if (!url || !secret) return;
 
     try {
-        const res = await fetch(`https://<project>.supabase.co/realtime/v1/api/broadcast`, {
+        const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
