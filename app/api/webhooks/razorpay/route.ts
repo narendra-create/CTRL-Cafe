@@ -5,6 +5,7 @@ import { db } from "@/src/index";
 import { bookings } from "@/src/db/schema";
 import { and, eq } from "drizzle-orm";
 import { addPoints } from "@/lib/actions/rewardActions";
+import { broadCastSeatChange } from "@/lib/utils/realtime";
 
 export async function POST(req: Request) {
     try {
@@ -47,17 +48,27 @@ export async function POST(req: Request) {
                 return NextResponse.json({ status: "already_confirmed" }, { status: 200 });
             };
             // Update booking to confirmed
-            await db.update(bookings).set({
+            const [updatedBooking] = await db.update(bookings).set({
                 bookingStatus: "confirmed",
                 razorpayPaymentId: razorpayPaymentId,
                 paidAmount: paidAmountInRupees
             }).where(and(
                 eq(bookings.id, dbbooking.id),
                 eq(bookings.bookingStatus, "pending")
-            ));
-            // calling addPoints here
-            if (dbbooking.userId) {
-                await addPoints(dbbooking.userId, dbbooking.id);
+            )).returning({ id: bookings.id });
+
+            if (updatedBooking?.id) {
+                // calling addPoints here
+                if (dbbooking.userId) {
+                    await addPoints(dbbooking.userId, dbbooking.id);
+                };
+
+                await broadCastSeatChange({
+                    action: "confirmed",
+                    bookingId: updatedBooking.id,
+                    endTime: dbbooking.endTime.toISOString(),
+                    startTime: dbbooking.startTime.toISOString(),
+                })
             }
         }
         // Handle Payment Failure
