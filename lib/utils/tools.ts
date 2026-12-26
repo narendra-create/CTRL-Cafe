@@ -419,3 +419,25 @@ export function generateRedeemCode(): string {
 
     return `${PREFIX}${code}`;
 }
+
+export function doTimeRangesOverlap(
+    aStart: Date | string,
+    aEnd: Date | string,
+    bStart: Date | string,
+    bEnd: Date | string,
+): boolean {
+    const aStartMs = new Date(aStart).getTime();
+    const aEndMs = new Date(aEnd).getTime();
+    const bStartMs = new Date(bStart).getTime();
+    const bEndMs = new Date(bEnd).getTime();
+
+    if (
+        Number.isNaN(aStartMs) ||
+        Number.isNaN(aEndMs) ||
+        Number.isNaN(bStartMs) ||
+        Number.isNaN(bEndMs)
+    ) {
+        return false;
+    }
+    return aStartMs < bEndMs && aEndMs > bStartMs;
+}
