@@ -64,6 +64,9 @@
 - [x] Fix id undefined type error in gamecard
 - [x] Rate Limit Controller function
 - [x] Add protected folder pages on proxy so that unauthenticated users can't enter
+- [x] supabase broadcastSeatChange creation
+- [x] supabase broadcastSeatChange function implementation in controllers and api
+- [ ] supabase realtime usage in frontend
 
 ## Importent on 09/11/2026
 
@@ -152,7 +155,7 @@
 - [x] Make booking history page for admin where he sees past bookings and customer phone and name
 - [x] Fix bugs of new created functions in bookingController file
 - [x] Rate limit in auth pages and other sensitive pages
-- [ ] Add redis cache and conflict prevention in book page
+- [x] Add redis cache and conflict prevention in book page
 
 ## Functions/APIs for rate Limiting
 1. checkRedeemCode function
