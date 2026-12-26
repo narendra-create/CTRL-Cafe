@@ -15,4 +15,5 @@ NEXT_PUBLIC_RAZORPAY_KEY=PlaceHolder
 RAZORPAY_WEBHOOK_SECRET=PlaceHolder
 ALLOWED_DEV_ORIGINS=This one is optional
 NEXT_PUBLIC_SUPPORT_EMAIL=This email should match your resend account's email
+SUPABASE_SECRET_KEY=Neccessory for supabase realtime
 # NEXT_PUBLIC_SITE_URL=You can add this after deployment (the homepage url)
