@@ -1,7 +1,8 @@
 import { config } from "dotenv"
 import { defineConfig } from "drizzle-kit"
+import { loadEnvConfig } from "@next/env";
 
-config({ path: ".env.local" })
+loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
 
 export default defineConfig({
     schema: "./src/db/schema.ts",
