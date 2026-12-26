@@ -7,7 +7,8 @@ export type SeatChangeAction =
     | "maintenance";
 
 export type SeatChangePayload = {
-    stationIds: string[];
+    bookingId?: string;
+    stationIds?: string[];
     startTime?: string;
     endTime?: string;
     action: SeatChangeAction;
@@ -15,13 +16,13 @@ export type SeatChangePayload = {
 };
 
 export async function broadCastSeatChange(payload: SeatChangePayload): Promise<void> {
-    if (payload.stationIds.length <= 0) return;
+    if (!payload.bookingId && (!payload.stationIds || payload.stationIds.length <= 0)) return;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const secret = process.env.SUPABASE_SECRET_KEY;
     if (!url || !secret) return;
 
     try {
-        const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
+        const res = await fetch(`${url.replace(/\/$/, "")}/realtime/v1/api/broadcast`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
