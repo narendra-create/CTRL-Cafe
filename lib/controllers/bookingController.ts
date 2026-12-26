@@ -14,6 +14,7 @@ import z from "zod";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 import { connection } from "next/server";
 import { UserDashboardBookingItem } from "@/types/dashboardTypes";
+import { broadCastSeatChange } from "@/lib/utils/realtime";
 
 //Main functions
 export const getCurrentBookings = async (): Promise<{
@@ -480,7 +481,16 @@ export const holdSeat = async (input: SeatHoldeInput): Promise<{
 
             // Retry once; if another user wins the race, outer catch handles the second 23P01
             newBooking = await insertHoldTx();
-        }
+        };
+
+        await broadCastSeatChange({
+            action: "hold",
+            bookingId: newBooking.id,
+            stationIds: requestedStationIds,
+            endTime: convertedEndTime.toISOString(),
+            startTime: convertedStartTime.toISOString(),
+            holdExpiresAt: holdExpiresAt.toISOString()
+        });
 
         return {
             success: true,
@@ -686,6 +696,13 @@ export const bookSeat = async (input: BookSeatInput): Promise<{
                 return { updatedBooking };
             });
 
+            await broadCastSeatChange({
+                action: "confirmed",
+                bookingId: result.updatedBooking.id,
+                startTime: result.updatedBooking.startTime.toISOString(),
+                endTime: result.updatedBooking.endTime.toISOString()
+            });
+
             return {
                 success: true,
                 data: {
@@ -807,7 +824,7 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
         }
 
         if (bookingFound.bookingStatus === "confirmed") {
-            await db.transaction(async (tx) => {
+            const deletedStationTransaction = await db.transaction(async (tx) => {
                 await tx.update(bookings).set({
                     bookingStatus: "cancelled",
                     cancelledAt: now,
@@ -824,13 +841,21 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
                     }).where(eq(profiles.id, dbuser.userId));
                 };
 
-                await tx.delete(bookingStations).where(and(
+                const deletedStationIds = await tx.delete(bookingStations).where(and(
                     eq(bookingStations.bookingId, bookingFound.id)
-                ));
+                )).returning({ id: bookingStations.gameStationId });
+                return deletedStationIds;
+            });
+
+            await broadCastSeatChange({
+                action: "cancelled",
+                stationIds: deletedStationTransaction.map(ds => ds.id),
+                startTime: bookingFound.startTime.toISOString(),
+                endTime: bookingFound.endTime.toISOString(),
             });
         }
         else {
-            await db.transaction(async (tx) => {
+            const transaction = await db.transaction(async (tx) => {
                 await tx.update(bookings).set({
                     bookingStatus: "cancelled",
                     cancelledAt: now,
@@ -842,8 +867,15 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
                     inArray(bookings.bookingStatus, ["hold", "pending"])
                 ));
 
-                await tx.delete(bookingStations).where(eq(bookingStations.bookingId, bookingFound.id));
+                const deletedStationIds = await tx.delete(bookingStations).where(eq(bookingStations.bookingId, bookingFound.id)).returning({ id: bookingStations.gameStationId });
+                return deletedStationIds;
             });
+            await broadCastSeatChange({
+                action: "cancelled",
+                stationIds: transaction.map(ds => ds.id),
+                startTime: bookingFound.startTime.toISOString(),
+                endTime: bookingFound.endTime.toISOString(),
+            })
         };
 
         await resendClient.emails.send({
@@ -995,6 +1027,13 @@ export const verifyPayment = async (input: VerifySignatureInput): Promise<{
             }
 
             return confirmed;
+        });
+
+        await broadCastSeatChange({
+            action: "confirmed",
+            bookingId: updatedBooking.id,
+            endTime: updatedBooking.endTime.toISOString(),
+            startTime: updatedBooking.startTime.toISOString()
         })
 
         const { currentPoints, success: addpointSuccess, message: addpointMessage } = await addPoints(dbuser.userId, updatedBooking.id);
@@ -1490,6 +1529,13 @@ export const createWalkInBooking = async (input: offlineBookingInput): Promise<{
 
             return newBooking;
         });
+
+        await broadCastSeatChange({
+            action: "confirmed",
+            stationIds: requestedStationIds,
+            startTime: convertedStartTime.toISOString(),
+            endTime: convertedEndTime.toISOString()
+        })
 
         return {
             success: true,
