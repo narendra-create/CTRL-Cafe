@@ -8,6 +8,7 @@ import { formatConsoleName } from "@/lib/utils/tools";
 import { DeviceWithStations, getDeviceInputType } from "@/types/deviceTypes";
 import { resolveAuthenticatedUser } from "@/lib/utils/helperFunctions";
 import { connection } from "next/server";
+import { broadCastSeatChange } from "@/lib/utils/realtime";
 
 export const addDevice = async (input: deviceAddInput): Promise<{
     success: boolean;
@@ -362,6 +363,10 @@ export const toggleStationMaintainance = async (stationId: string): Promise<{
                 message: "Station Not Found"
             }
         };
+        await broadCastSeatChange({
+            action: "maintenance",
+            stationIds: [updatedStation.id]
+        });
         return {
             success: true,
             currentlyInMaintainance: !updatedStation.isCurrentlyActive
