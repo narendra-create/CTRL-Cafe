@@ -1,19 +1,5 @@
 import "server-only";
-
-export type SeatChangeAction =
-    | "hold"
-    | "confirmed"
-    | "cancelled"
-    | "maintenance";
-
-export type SeatChangePayload = {
-    bookingId?: string;
-    stationIds?: string[];
-    startTime?: string;
-    endTime?: string;
-    action: SeatChangeAction;
-    holdExpiresAt?: string | null;
-};
+import type { SeatChangePayload } from "@/types/realtimeTypes";
 
 export async function broadCastSeatChange(payload: SeatChangePayload): Promise<void> {
     if (!payload.bookingId && (!payload.stationIds || payload.stationIds.length <= 0)) return;
