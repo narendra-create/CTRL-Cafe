@@ -20,9 +20,12 @@ export function useSeatRealtime({
     startTime
 }: UseSeatRealtimeParams) {
     const windowRef = useRef({ date, startTime, endTime });
-    windowRef.current = { date, endTime, startTime };
     const refreshRef = useRef(onRefreshNeeded);
-    refreshRef.current = onRefreshNeeded;
+
+    useEffect(() => {
+        windowRef.current = { date, startTime, endTime };
+        refreshRef.current = onRefreshNeeded;
+    }, [date, startTime, endTime, onRefreshNeeded]);
 
     useEffect(() => {
         if (!enabled) return;
