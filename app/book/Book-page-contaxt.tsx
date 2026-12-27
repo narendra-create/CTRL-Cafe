@@ -3,17 +3,21 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { getIndiaDateKey } from "@/lib/utils/tools";
+import { getIndiaDateKey, toIndiaDateTime } from "@/lib/utils/tools";
 import type { DeviceType } from "@/types/bookingTypes";
 import { devices, foodItems } from "@/src/db/schema";
 import { DeviceWithStations } from "@/types/deviceTypes";
 import { getFoodItems } from "@/lib/controllers/foodController";
 import { getDevices } from "@/lib/controllers/deviceController";
+import { usePathname } from "next/navigation";
+import { useSeatRealtime } from "@/lib/utils/useRealtime";
+import { toast } from "@/components/ui/toast";
 
 type FoodItemType = typeof foodItems.$inferSelect;
 type SelectedFoodItemsType = FoodItemType & { quantity: number };
@@ -91,6 +95,7 @@ type BookingContextType = {
   FoodItemsLoading: boolean;
   setActiveBookingId: Dispatch<SetStateAction<string | null>>;
   activeBookingId: string | null;
+  syncDeviceAvailability: (nextDevices: DeviceWithStations[]) => void;
 };
 const BookingContext = createContext<BookingContextType | null>(null);
 
@@ -108,7 +113,7 @@ export function BookingProvider({
 
   const [deviceList, setDeviceList] = useState<DeviceWithStations[]>([]);
   const [FoodItems, setFoodItems] = useState<FoodItemType[]>([]);
-  const [isLoadingDevices, setIsLoadingDevices] = useState(false);
+  const [isLoadingDevices, setIsLoadingDevices] = useState(true);
   const [deviceFetchError, setDeviceFetchError] = useState<string | null>(null);
   const [selectedFoods, setSelectedFoods] = useState<SelectedFoodItemsType[]>(
     [],
@@ -130,7 +135,54 @@ export function BookingProvider({
   const [foodsRestored, setFoodsRestored] = useState(false);
   const [FoodItemsLoading, setFoodItemsLoading] = useState(false);
 
-  const [activeBookingId, setActiveBookingId] = useState<string | null>(initialActiveBookingId);
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(
+    initialActiveBookingId,
+  );
+
+  const pathname = usePathname();
+  const isSeatPickerPage =
+    !pathname.startsWith("/book/snacks") &&
+    !pathname.startsWith("/book/review");
+
+  function syncDeviceAvailability(nextDevices: DeviceWithStations[]) {
+    setDeviceList(nextDevices);
+
+    const unavailableIds = new Set(
+      nextDevices.flatMap((d) =>
+        d.game_stations
+          .filter((s) => s.isBooked || !s.isActive)
+          .map((s) => s.id),
+      ),
+    );
+
+    setSelectedDevices((prev) => {
+      const removed = prev.filter((item) => unavailableIds.has(item.id));
+      if (removed.length > 0) {
+        toast.add({
+          type: "warning",
+          title: "Seat no longer available",
+          description: `${removed.map((r) => r.stationLabel || r.deviceName).join(", ")} was removed because it's booked or unavailable for this time.`,
+        });
+      }
+      return prev.filter((item) => !unavailableIds.has(item.id));
+    });
+  }
+
+  useSeatRealtime({
+    enabled: isSeatPickerPage,
+    date,
+    endTime,
+    startTime,
+    onRefreshNeeded: async (startIso, endIso) => {
+      const res = await getDevices({
+        startTime: startIso,
+        endTime: endIso,
+      });
+      if (!res.success || !res.data) return;
+
+      syncDeviceAvailability(res.data);
+    },
+  });
 
   // time: no dependency, restoring on mount
   useEffect(() => {
@@ -146,11 +198,18 @@ export function BookingProvider({
     setTimeRestored(true);
   }, []);
 
+  const hasFetchedInitialRef = useRef(false);
+
   useEffect(() => {
-    setIsLoadingDevices(true);
+    if (!timeRestored || hasFetchedInitialRef.current) return;
+    hasFetchedInitialRef.current = true;
+
     (async () => {
       try {
-        const { data: DeviceList = [] } = await getDevices();
+        const { data: DeviceList = [] } = await getDevices({
+          startTime: toIndiaDateTime(date, startTime),
+          endTime: toIndiaDateTime(date, endTime),
+        });
         setDeviceList(DeviceList);
       } catch (err) {
         console.error("while fetching devices", err);
@@ -158,7 +217,7 @@ export function BookingProvider({
         setIsLoadingDevices(false);
       }
     })();
-  }, []);
+  }, [timeRestored, date, startTime, endTime]);
 
   useEffect(() => {
     (async () => {
@@ -258,7 +317,8 @@ export function BookingProvider({
     const rebuilt = stored.flatMap<SelectedDeviceArrayType>((s) => {
       const device = list.find((d) => d.id === s.deviceId);
       const station = device?.game_stations.find((st) => st.id === s.id);
-      if (!device || !station) return []; // deleted from DB, skip
+      if (!device || !station || station.isBooked || !station.isActive)
+        return []; // deleted from DB, skip
 
       return [
         {
@@ -378,6 +438,7 @@ export function BookingProvider({
         FoodItemsLoading,
         activeBookingId,
         setActiveBookingId,
+        syncDeviceAvailability,
       }}
     >
       {children}

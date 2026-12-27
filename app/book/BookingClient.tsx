@@ -254,7 +254,6 @@ export default function BookingClient({
   initialDevice,
   onAvailibilityCheck,
 }: BookingClientProps) {
-
   const {
     selectedArena,
     setSelectedArena,
@@ -267,12 +266,12 @@ export default function BookingClient({
     selectedDevices,
     toggleDevice,
     updateDevicePlayers,
-    setDeviceList,
     deviceList,
     deviceFetchError,
     setDeviceFetchError,
     isLoadingDevices,
     setIsLoadingDevices,
+    syncDeviceAvailability,
   } = useBooking();
 
   // Flag: Shows "Check Availability" button after user picks a custom date/time
@@ -335,7 +334,7 @@ export default function BookingClient({
         return;
       }
 
-      setDeviceList(result.data);
+      if (result.data) syncDeviceAvailability(result.data);
     } catch {
       setDeviceFetchError("Could not connect to server. Please try again.");
     } finally {
