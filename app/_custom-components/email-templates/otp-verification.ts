@@ -12,6 +12,7 @@ export function otpVerificationEmail({
 }: OtpEmailProps): { html: string; text: string; subject: string } {
   /* Split OTP digits for individual boxes */
   const digits = otp.split("");
+  const privacyPolicyUrl = process.env.NEXT_PUBLIC_SITE_URL ? `${process.env.NEXT_PUBLIC_SITE_URL}/privacy` : "#";
 
   const digitBoxes = digits
     .map(
@@ -270,7 +271,7 @@ export function otpVerificationEmail({
                     <span style="font-size:10px;color:#454c49;">
                       © ${new Date().getFullYear()} CTRL&#8209;CAFE
                       &nbsp;·&nbsp;
-                      <a href="#" style="color:#59615d;text-decoration:none;">Privacy Policy</a>
+                      <a href={${privacyPolicyUrl}} style="color:#59615d;text-decoration:none;">Privacy Policy</a>
                     </span>
                   </td>
                 </tr>

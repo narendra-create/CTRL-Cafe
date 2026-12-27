@@ -886,7 +886,7 @@ export const cancelBooking = async (inputBookingId: string): Promise<{
             
             ${bookingFound}
             `,
-            from: "websitet547@gmail.com"
+            from: process.env.FROM_EMAIL ?? "narendradubey43328@gmail.com"
         });
 
         return {

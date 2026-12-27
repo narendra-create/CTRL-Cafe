@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sendOtp, verifyOtp } from "@/lib/actions/otp";
 import type { User } from "@supabase/supabase-js";
 import { registerAction } from "@/lib/actions/authActions";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 
 /* OTP step states */
 type OtpStep = "idle" | "sent" | "verified";

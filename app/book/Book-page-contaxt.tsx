@@ -110,6 +110,10 @@ export function BookingProvider({
   const [selectedDevices, setSelectedDevices] = useState<
     SelectedDeviceArrayType[]
   >([]);
+  const selectedDevicesRef = useRef(selectedDevices);
+  useEffect(() => {
+    selectedDevicesRef.current = selectedDevices;
+  }, [selectedDevices]);
 
   const [deviceList, setDeviceList] = useState<DeviceWithStations[]>([]);
   const [FoodItems, setFoodItems] = useState<FoodItemType[]>([]);
@@ -154,18 +158,20 @@ export function BookingProvider({
           .map((s) => s.id),
       ),
     );
+    const removed = selectedDevicesRef.current.filter((item) =>
+      unavailableIds.has(item.id),
+    );
 
-    setSelectedDevices((prev) => {
-      const removed = prev.filter((item) => unavailableIds.has(item.id));
-      if (removed.length > 0) {
-        toast.add({
-          type: "warning",
-          title: "Seat no longer available",
-          description: `${removed.map((r) => r.stationLabel || r.deviceName).join(", ")} was removed because it's booked or unavailable for this time.`,
-        });
-      }
-      return prev.filter((item) => !unavailableIds.has(item.id));
-    });
+    if (removed.length > 0) {
+      setSelectedDevices((prev) => {
+        return prev.filter((item) => !unavailableIds.has(item.id));
+      });
+      toast.add({
+        type: "warning",
+        title: "Seat no longer available",
+        description: `${removed.map((r) => r.stationLabel || r.deviceName).join(", ")} was removed because it's booked or unavailable for this time.`,
+      });
+    }
   }
 
   useSeatRealtime({

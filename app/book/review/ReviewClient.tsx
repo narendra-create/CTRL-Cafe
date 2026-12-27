@@ -21,7 +21,6 @@ import {
   Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useBooking } from "@/app/book/Book-page-contaxt";
 import type {
   BookingReviewData,
   DeviceSetupCard,
@@ -34,6 +33,12 @@ import {
   STATIC_REWARDS,
   STATIC_PAYMENT_BRIEFING,
 } from "./review-data";
+import {
+  storedDateAndTimeKey,
+  storedDevicesKey,
+  storedFoodItemsKey,
+  useBooking,
+} from "@/app/book/Book-page-contaxt";
 
 /* Section: Player Dots Indicator */
 export function PlayerDotsIndicator({
@@ -562,8 +567,16 @@ export default function ReviewClient({
   currentPoints = 0,
 }: ReviewClientProps) {
   const router = useRouter();
-  const { selectedDevices, selectedFoods, date, startTime, endTime } =
-    useBooking();
+  const {
+    selectedDevices,
+    selectedFoods,
+    date,
+    startTime,
+    endTime,
+    setSelectedDevices,
+    setSelectedFoods,
+    setActiveBookingId,
+  } = useBooking();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -611,32 +624,33 @@ export default function ReviewClient({
       groupsMap.get(key)!.stations.push(device);
     }
 
-    const deviceSetups: DeviceSetupCard[] = Array.from(
-      groupsMap.entries(),
-    ).map(([name, group], groupIdx) => {
-      /* Match to a known arena type for static metadata */
-      const arenaKey = (["CONSOLE", "PC", "ARCADE", "VR"] as const).find(
-        (k) => group.deviceType.includes(k),
-      ) ?? "CONSOLE";
-      const staticMeta = DEVICE_STATIC[arenaKey];
+    const deviceSetups: DeviceSetupCard[] = Array.from(groupsMap.entries()).map(
+      ([name, group], groupIdx) => {
+        /* Match to a known arena type for static metadata */
+        const arenaKey =
+          (["CONSOLE", "PC", "ARCADE", "VR"] as const).find((k) =>
+            group.deviceType.includes(k),
+          ) ?? "CONSOLE";
+        const staticMeta = DEVICE_STATIC[arenaKey];
 
-      return {
-        id: `device-group-${groupIdx}`,
-        deviceType: arenaKey,
-        title: name,
-        count: group.stations.length,
-        image: staticMeta.image,
-        tagline: staticMeta.tagline,
-        features: staticMeta.features,
-        stations: group.stations.map((s, stIdx) => ({
-          id: s.id,
-          name: s.stationLabel || `Station ${stIdx + 1}`,
-          stationNumber: stIdx + 1,
-          players: s.players,
-          maxPlayers: s.maxPlayers,
-        })),
-      };
-    });
+        return {
+          id: `device-group-${groupIdx}`,
+          deviceType: arenaKey,
+          title: name,
+          count: group.stations.length,
+          image: staticMeta.image,
+          tagline: staticMeta.tagline,
+          features: staticMeta.features,
+          stations: group.stations.map((s, stIdx) => ({
+            id: s.id,
+            name: s.stationLabel || `Station ${stIdx + 1}`,
+            stationNumber: stIdx + 1,
+            players: s.players,
+            maxPlayers: s.maxPlayers,
+          })),
+        };
+      },
+    );
 
     /* ── Snacks: map context food items ── */
     const snacks: SnackVisualItem[] = selectedFoods.map((food) => ({
@@ -646,7 +660,8 @@ export default function ReviewClient({
       serves: `Serves ${food.serves}`,
       category: food.name,
       imageUrl: food.imageUrl ?? "/food-card-placeholder.webp",
-      prepNote: food.description ?? "Freshly prepared and delivered to your rig",
+      prepNote:
+        food.description ?? "Freshly prepared and delivered to your rig",
     }));
 
     /* ── Rewards: driven by currentPoints prop ── */
@@ -692,10 +707,19 @@ export default function ReviewClient({
     setCancelError(null);
     const result = await onCancel(bookingId);
     if (!result.success) {
-      setCancelError(result.message || "Failed to cancel booking. Please try again.");
+      setCancelError(
+        result.message || "Failed to cancel booking. Please try again.",
+      );
       setIsCancelling(false);
       return;
     }
+    setSelectedDevices([]);
+    setSelectedFoods([]);
+    setActiveBookingId(null);
+    localStorage.removeItem(storedDevicesKey);
+    localStorage.removeItem(storedDateAndTimeKey);
+    localStorage.removeItem(storedFoodItemsKey);
+    router.push("/book");
     router.push("/book");
   }
 
@@ -717,9 +741,7 @@ export default function ReviewClient({
 
       <DeviceSetupsVisual setups={data.deviceSetups} />
 
-      {data.snacks.length > 0 && (
-        <SnackVisualCards snacks={data.snacks} />
-      )}
+      {data.snacks.length > 0 && <SnackVisualCards snacks={data.snacks} />}
 
       <RewardsEarnedCard rewards={data.rewards} />
 
@@ -755,7 +777,10 @@ export default function ReviewClient({
             </p>
 
             {cancelError && (
-              <p role="alert" className="text-xs font-semibold text-destructive">
+              <p
+                role="alert"
+                className="text-xs font-semibold text-destructive"
+              >
                 {cancelError}
               </p>
             )}
@@ -784,4 +809,3 @@ export default function ReviewClient({
     </div>
   );
 }
-

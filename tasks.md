@@ -66,7 +66,7 @@
 - [x] Add protected folder pages on proxy so that unauthenticated users can't enter
 - [x] supabase broadcastSeatChange creation
 - [x] supabase broadcastSeatChange function implementation in controllers and api
-- [ ] supabase realtime usage in frontend
+- [x] supabase realtime usage in book page
 
 ## Importent on 09/11/2026
 
