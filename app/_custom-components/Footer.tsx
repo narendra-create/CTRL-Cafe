@@ -114,7 +114,7 @@ const Footer = () => {
                 </li>
                 <li>
                   <Link
-                    href="/privacy-policy"
+                    href="/privacy"
                     className="group inline-flex items-center gap-1 text-zinc-600 dark:text-zinc-400 hover:text-yellow-600 dark:hover:text-yellow-400 transition-colors"
                   >
                     <span>Privacy Policy</span>

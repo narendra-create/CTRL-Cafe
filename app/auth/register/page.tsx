@@ -865,14 +865,14 @@ export default function RegisterPage() {
             <p className="text-[#98958d] text-[11px] leading-[1.55] text-center mt-[18px]">
               By continuing, you agree to our{" "}
               <Link
-                href="#"
+                href="/terms"
                 className="text-[#545a53] dark:text-[#c5c4bb] hover:underline hover:text-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 Terms
               </Link>{" "}
               and{" "}
               <Link
-                href="#"
+                href="/privacy"
                 className="text-[#545a53] dark:text-[#c5c4bb] hover:underline hover:text-[#FACC15] dark:hover:text-[#FACC15]"
               >
                 Privacy Policy
